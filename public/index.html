@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Smart Digital Notice Board</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/college-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <!-- Optional PIN Lock Overlay -->
+  <div id="pinModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-icon primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
+        </svg>
+      </div>
+      <h3>Admin Access PIN</h3>
+      <p>Enter the administrator PIN to unlock the notice board controls.</p>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN" autocomplete="off" />
+      <p id="pinError" class="error-text hidden"></p>
+      <button id="pinSubmitBtn" class="btn btn-primary full-width">Unlock Dashboard</button>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-icon danger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+      </div>
+      <h3 id="confirmTitle">Confirm Deletion</h3>
+      <p id="confirmMessage">Are you sure you want to delete this notice?</p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" class="btn btn-secondary">Cancel</button>
+        <button id="confirmApproveBtn" class="btn btn-danger">Confirm Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar (Desktop) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img id="headerLogo" src="/assets/college-logo.svg" alt="College Logo" class="college-logo" />
+        <div class="brand-text">
+          <h1 id="headerCollegeName">Sri Tech Institute of Engineering</h1>
+          <p id="headerCollegeSubtitle">Smart Campus Notice Control</p>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="sidebar-nav" aria-label="Dashboard sections">
+        <button class="nav-tab active" data-tab="home">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
+          </svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-tab" data-tab="notices">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8m8 4H8m2-8H8"/>
+          </svg>
+          <span>Manage Notices</span>
+          <span class="nav-count" id="navNoticeCount">0</span>
+        </button>
+        <button class="nav-tab" data-tab="voice">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/>
+          </svg>
+          <span>AI Voice Assistant</span>
+        </button>
+        <button class="nav-tab" data-tab="esp32">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+          </svg>
+          <span>ESP32 Hardware</span>
+        </button>
+        <button class="nav-tab" data-tab="settings">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="hardware-status-box">
+          <div class="hw-row">
+            <span>Controller Link</span>
+            <span class="status-pill offline" id="headerEspStatus">
+              <span class="dot"></span>
+              <span id="headerEspStatusText">Offline</span>
+            </span>
+          </div>
+          <div class="hw-row">
+            <span>Cloud Sync</span>
+            <strong id="sidebarStoragePill">Active</strong>
+          </div>
+        </div>
+        <a href="/tv" target="_blank" rel="noopener" class="btn btn-tv full-width">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>
+          </svg>
+          <span>Launch 32" TV Display</span>
+        </a>
+        <button id="logoutBtn" type="button" class="btn btn-signout full-width hidden">
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="workspace">
+      <!-- Top Context Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <img id="mobileLogo" src="/assets/college-logo.svg" alt="Logo" class="mobile-only-logo" />
+          <div>
+            <h2 id="pageHeading" class="page-heading">Command Center</h2>
+            <p class="page-subheading" id="pageSubheading">Real-time control for 32" HDMI Notice Board &amp; Display Controller</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="clock-chip">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+            <span id="liveDateTime">Loading...</span>
+          </div>
+          <a href="/tv" target="_blank" rel="noopener" class="btn btn-primary btn-sm mobile-tv-link">
+            <span>32" TV</span>
+          </a>
+          <button id="mobileLogoutBtn" type="button" class="btn btn-secondary btn-sm mobile-logout-btn hidden">
+            Sign Out
+          </button>
+        </div>
+      </header>
+
+      <main class="container">
+        <div id="wsStatusBanner" class="ws-banner hidden" role="status">
+          Connection lost — reconnecting to live server...
+        </div>
+        <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+        <!-- TAB 1: DASHBOARD HOME -->
+        <section id="tab-home" class="tab-panel active">
+          <div class="stats-grid">
+            <article class="stat-card accent-blue">
+              <div class="stat-top">
+                <span class="stat-label">Total Notices</span>
+                <div class="stat-icon blue">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/>
+                  </svg>
+                </div>
+              </div>
+              <strong class="stat-value" id="statTotalNotices">0</strong>
+              <span class="stat-sub" id="statAnnouncementsCount">0 announcements</span>
+            </article>
+
+            <article class="stat-card accent-sky">
+              <div class="stat-top">
+                <span class="stat-label">HDMI TV Screen</span>
+                <div class="stat-icon sky">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>
+                  </svg>
+                </div>
+              </div>
+              <strong class="stat-value" id="statTvDisplayState">Displaying</strong>
+              <span class="stat-sub" id="statTvScreens">0 screens connected</span>
+            </article>
+
+            <article class="stat-card accent-indigo">
+              <div class="stat-top">
+                <span class="stat-label">Display Controller</span>
+                <div class="stat-icon indigo">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M5 12.55a11 11 0 0114.08 0M1.42 9a16 16 0 0121.16 0M8.53 16.11a6 6 0 016.95 0M12 20h.01"/>
+                  </svg>
+                </div>
+              </div>
+              <strong class="stat-value" id="statEsp32State">Offline</strong>
+              <span class="stat-sub" id="statEsp32Meta">Waiting for connection</span>
+            </article>
+
+            <article class="stat-card accent-teal">
+              <div class="stat-top">
+                <span class="stat-label">Cloud &amp; Voice</span>
+                <div class="stat-icon teal">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2a4 4 0 014 4v2a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M16 14H8a4 4 0 00-4 4v2h16v-2a4 4 0 00-4-4z"/>
+                  </svg>
+                </div>
+              </div>
+              <strong class="stat-value" id="statStorageMode">Connected</strong>
+              <span class="stat-sub" id="statAiEngine">Voice Assistant Ready</span>
+            </article>
+          </div>
+
+          <div class="home-grid">
+            <!-- Realistic Miniature 32" TV Preview -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Live 32" HDMI TV Monitor Preview</h3>
+                  <p class="card-sub">Mirrors what students currently see on the TV screen</p>
+                </div>
+                <span class="badge badge-green" id="homeDisplayBadge">LIVE ON TV</span>
+              </div>
+
+              <div class="tv-frame-bezel">
+                <div class="tv-mini-preview" id="homePreviewBox">
+                  <div class="tv-mini-header">
+                    <span id="previewMiniCollege">Sri Tech Institute of Engineering</span>
+                    <span class="tag" id="homePreviewCategory">GENERAL</span>
+                  </div>
+                  <div class="tv-mini-content" id="homePreviewContent">
+                    <div class="tv-mini-text">
+                      <h4 id="homePreviewTitle">Loading active notice...</h4>
+                      <p id="homePreviewDescription">Connecting to live notice feed...</p>
+                    </div>
+                    <img id="homePreviewPoster" src="" alt="Poster preview" class="tv-mini-poster hidden" />
+                  </div>
+                  <div class="tv-mini-footer">
+                    <span id="homePreviewDate">Today</span>
+                    <span>REAL-TIME SYNC</span>
+                  </div>
+                </div>
+                <div class="tv-stand"></div>
+              </div>
+
+              <div class="action-row">
+                <button type="button" class="btn btn-primary" data-tab-target="notices">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"/>
+                  </svg>
+                  <span>Compose Notice</span>
+                </button>
+                <button type="button" class="btn btn-sky" data-tab-target="voice">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/>
+                  </svg>
+                  <span>Voice Command</span>
+                </button>
+                <button id="homeClearDisplayBtn" type="button" class="btn btn-outline-danger">
+                  Clear Display
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Activity Timeline -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Live System &amp; Voice Activity</h3>
+                  <p class="card-sub">Recent AI voice commands and ESP32 hardware signals</p>
+                </div>
+              </div>
+              <div id="homeActivityList" class="activity-list">
+                <p class="muted-empty">No recent voice or ESP32 activity yet.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: NOTICE MANAGEMENT -->
+        <section id="tab-notices" class="tab-panel">
+          <div class="notices-layout">
+            <div class="card form-card">
+              <div class="card-header">
+                <div>
+                  <h3 id="noticeFormHeading">Publish New Notice</h3>
+                  <p class="card-sub">Instantly broadcasts to the 32" TV and ESP32 controller</p>
+                </div>
+                <button id="cancelEditBtn" class="btn btn-secondary btn-sm hidden">Cancel Edit</button>
+              </div>
+
+              <form id="noticeForm">
+                <input type="hidden" id="editingNoticeId" value="" />
+
+                <div class="field">
+                  <label for="noticeTitleInput">Notice Title *</label>
+                  <input
+                    id="noticeTitleInput"
+                    type="text"
+                    maxlength="140"
+                    placeholder="e.g., Semester Examination Timetable 2026"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <div class="label-row">
+                    <label for="noticeDescInput">Notice Description</label>
+                    <span id="descCharCount" class="char-counter">0 / 1200</span>
+                  </div>
+                  <textarea
+                    id="noticeDescInput"
+                    rows="4"
+                    maxlength="1200"
+                    placeholder="Write the notice details, date, venue, or upload a poster below..."
+                  ></textarea>
+                </div>
+
+                <div class="field">
+                  <label>Poster / Banner Image (Optional)</label>
+                  <div class="poster-upload-box">
+                    <div class="poster-inputs">
+                      <input id="noticePosterUrlInput" type="text" placeholder="Paste image URL or upload a poster..." />
+                      <label class="btn btn-outline-blue btn-sm upload-trigger">
+                        <input id="noticePosterFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+                        <span>Upload Poster</span>
+                      </label>
+                    </div>
+                    <div id="posterPreviewWrap" class="poster-preview-wrap hidden">
+                      <img id="posterPreviewImg" src="" alt="Poster preview" />
+                      <button type="button" id="removePosterBtn" class="btn btn-outline-danger btn-sm">Remove Poster</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label>Category</label>
+                  <div class="pill-selector" id="categoryPills">
+                    <button type="button" class="pill-opt active" data-value="general">General</button>
+                    <button type="button" class="pill-opt" data-value="exam">Exam Timetable</button>
+                    <button type="button" class="pill-opt" data-value="announcement">Announcement</button>
+                    <button type="button" class="pill-opt" data-value="event">Campus Event</button>
+                  </div>
+                  <select id="noticeCategoryInput" class="hidden-select">
+                    <option value="general">General Notice</option>
+                    <option value="exam">Examination Timetable</option>
+                    <option value="announcement">Important Announcement</option>
+                    <option value="event">College Event</option>
+                  </select>
+                </div>
+
+                <div class="field-row">
+                  <div class="field">
+                    <label for="noticePriorityInput">Priority Level</label>
+                    <select id="noticePriorityInput">
+                      <option value="normal">Normal</option>
+                      <option value="important">Important</option>
+                      <option value="urgent">Urgent Alert</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="noticeDateInput">Notice Date</label>
+                    <input id="noticeDateInput" type="date" />
+                  </div>
+                </div>
+
+                <div class="publish-toggle-row">
+                  <label class="switch-label">
+                    <input id="noticePublishNowInput" type="checkbox" checked />
+                    <span class="switch-track"></span>
+                    <span>Display on 32" HDMI TV immediately</span>
+                  </label>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" id="sendNoticeBtn" class="btn btn-primary flex-1">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                    </svg>
+                    <span id="sendNoticeBtnText">Send Notice</span>
+                  </button>
+                  <button type="button" id="clearDisplayBtn" class="btn btn-outline-danger">
+                    Clear Display
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card history-card">
+              <div class="card-header">
+                <div>
+                  <h3>Notice History</h3>
+                  <p class="card-sub">Switch, edit, or delete previously published notices</p>
+                </div>
+                <span class="badge badge-blue" id="historyCountBadge">0 notices</span>
+              </div>
+
+              <div class="filter-bar">
+                <input id="historySearchInput" type="search" placeholder="Search by title or description..." />
+                <select id="historyCategoryFilter">
+                  <option value="all">All Categories</option>
+                  <option value="general">General</option>
+                  <option value="exam">Exam Timetable</option>
+                  <option value="announcement">Announcements</option>
+                  <option value="event">Events</option>
+                </select>
+              </div>
+
+              <div id="noticeHistoryList" class="notice-list">
+                <p class="muted-empty">No notices found.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: AI VOICE ASSISTANT -->
+        <section id="tab-voice" class="tab-panel">
+          <div class="voice-grid">
+            <div class="card voice-console-card">
+              <div class="card-header">
+                <div>
+                  <h3>AI Voice Assistant</h3>
+                  <p class="card-sub">Hands-free smartphone &amp; desktop control via Web Speech API</p>
+                </div>
+                <label class="switch-label compact">
+                  <input id="voiceSpeakBackToggle" type="checkbox" checked />
+                  <span class="switch-track"></span>
+                  <span>Voice Reply</span>
+                </label>
+              </div>
+
+              <div class="mic-stage">
+                <div class="orb-wrapper">
+                  <div class="orb-ring"></div>
+                  <button id="micButton" class="mic-btn" type="button" aria-label="Start voice command">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+                      <path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/>
+                    </svg>
+                  </button>
+                </div>
+                <p id="micStatusText" class="mic-status">Tap microphone and speak a command</p>
+                <p id="speechSupportWarning" class="warn-text hidden">
+                  Web Speech API is unavailable in this browser — use the command input or preset buttons below.
+                </p>
+              </div>
+
+              <form id="voiceCommandForm" class="voice-input-row">
+                <input
+                  id="voiceTranscriptInput"
+                  type="text"
+                  placeholder='Type or speak command, e.g., "Display examination timetable."'
+                />
+                <button type="submit" class="btn btn-primary">Execute</button>
+              </form>
+
+              <div class="voice-response-box" id="voiceResponseBox">
+                <div class="response-header">
+                  <span class="badge badge-blue" id="voiceIntentBadge">READY</span>
+                  <span class="muted-sm" id="voiceEngineLabel">Voice Assistant Ready</span>
+                </div>
+                <p id="voiceReplyText">Waiting for your voice or text command.</p>
+              </div>
+
+              <div class="examples-section">
+                <h4>Quick Voice Command Presets</h4>
+                <div class="example-chips">
+                  <button type="button" class="chip" data-cmd="Show today's college notice.">
+                    "Show today's college notice."
+                  </button>
+                  <button type="button" class="chip" data-cmd="Display examination timetable.">
+                    "Display examination timetable."
+                  </button>
+                  <button type="button" class="chip" data-cmd="Change the notice.">
+                    "Change the notice."
+                  </button>
+                  <button type="button" class="chip" data-cmd="Clear the display.">
+                    "Clear the display."
+                  </button>
+                  <button type="button" class="chip" data-cmd="Show college announcements.">
+                    "Show college announcements."
+                  </button>
+                  <button type="button" class="chip chip-danger" data-cmd="Delete the active notice.">
+                    "Delete the active notice."
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Voice Command Log</h3>
+                  <p class="card-sub">Processed speech transcripts &amp; AI actions</p>
+                </div>
+              </div>
+              <div id="voiceLogsList" class="activity-list">
+                <p class="muted-empty">No voice commands recorded yet.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: ESP32 & HARDWARE -->
+        <section id="tab-esp32" class="tab-panel">
+          <div class="esp-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Display Controller Status</h3>
+                  <p class="card-sub">Monitor hardware connection and command acknowledgements</p>
+                </div>
+                <button id="pingEsp32Btn" class="btn btn-primary btn-sm">Ping Controller</button>
+              </div>
+
+              <div class="esp-telemetry-grid">
+                <div class="telemetry-item">
+                  <span>Connection Status</span>
+                  <strong id="espOnlineVal" class="text-danger">Offline (Waiting)</strong>
+                </div>
+                <div class="telemetry-item">
+                  <span>Device ID</span>
+                  <strong id="espDeviceIdVal">ESP32-BOARD-01</strong>
+                </div>
+                <div class="telemetry-item">
+                  <span>Local IP Address</span>
+                  <strong id="espIpVal">—</strong>
+                </div>
+                <div class="telemetry-item">
+                  <span>Wi-Fi RSSI</span>
+                  <strong id="espRssiVal">—</strong>
+                </div>
+                <div class="telemetry-item">
+                  <span>Device Uptime</span>
+                  <strong id="espUptimeVal">—</strong>
+                </div>
+                <div class="telemetry-item">
+                  <span>Last Heartbeat</span>
+                  <strong id="espLastSeenVal">Never</strong>
+                </div>
+                <div class="telemetry-item">
+                  <span>Last Command</span>
+                  <strong id="espLastCmdVal">—</strong>
+                </div>
+                <div class="telemetry-item">
+                  <span>Command ACK</span>
+                  <strong id="espAckVal">idle</strong>
+                </div>
+              </div>
+
+              <div class="info-callout">
+                <strong>Hardware Handoff Ready:</strong> Flash <code>esp32/SmartNoticeBoard_ESP32/SmartNoticeBoard_ESP32.ino</code> on the ESP32 with your Wi-Fi credentials and matching <code>X-Device-Token</code>. Open <a href="/tv" target="_blank" rel="noopener"><code>/tv</code></a> on the HDMI multimedia board browser connected to the 32" TV. (No temperature, MQ-2, or PIR sensors used.)
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Hardware Command Queue</h3>
+                  <p class="card-sub">Live command dispatch &amp; acknowledgement log</p>
+                </div>
+              </div>
+              <div id="espCommandsList" class="activity-list">
+                <p class="muted-empty">No ESP32 commands dispatched yet.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: SETTINGS -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="card settings-card">
+            <div class="card-header">
+              <div>
+                <h3>College Branding &amp; TV Ticker Settings</h3>
+                <p class="card-sub">Updates the Admin Dashboard and 32" HDMI TV immediately</p>
+              </div>
+            </div>
+
+            <form id="settingsForm">
+              <div class="field">
+                <label for="settingCollegeName">College Name</label>
+                <input id="settingCollegeName" type="text" required />
+              </div>
+
+              <div class="field">
+                <label for="settingCollegeSubtitle">Department / Tagline</label>
+                <input id="settingCollegeSubtitle" type="text" />
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="settingLogoUrl">College Logo URL</label>
+                  <input id="settingLogoUrl" type="text" placeholder="/assets/college-logo.svg" />
+                </div>
+                <div class="field">
+                  <label for="settingLogoFile">Upload Custom Logo</label>
+                  <input id="settingLogoFile" type="file" accept="image/*" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="settingScrollingBanner">Scrolling TV Ticker Banner</label>
+                <input id="settingScrollingBanner" type="text" />
+              </div>
+
+              <div class="field">
+                <label for="settingTickerSpeed">Ticker Duration (seconds — higher = slower &amp; easier to read)</label>
+                <input id="settingTickerSpeed" type="number" min="15" max="120" value="42" />
+              </div>
+
+              <button type="submit" class="btn btn-primary">Save Settings</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <button class="nav-tab active" data-tab="home">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
+      </svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-tab" data-tab="notices">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/>
+      </svg>
+      <span>Notices</span>
+    </button>
+    <button class="nav-tab" data-tab="voice">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/>
+      </svg>
+      <span>Voice</span>
+    </button>
+    <button class="nav-tab" data-tab="esp32">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
+      </svg>
+      <span>ESP32</span>
+    </button>
+    <button class="nav-tab" data-tab="settings">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M4.22 4.22l2.83 2.83m9.9 9.9l2.83 2.83M1 12h4m14 0h4M4.22 19.78l2.83-2.83m9.9-9.9l2.83-2.83"/>
+      </svg>
+      <span>Setup</span>
+    </button>
+  </nav>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Smart Digital Notice Board</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/college-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/login.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+
+  <main class="login-wrapper">
+    <div class="login-card">
+      <section class="login-showcase">
+        <div class="showcase-brand">
+          <div class="crest-box">
+            <img src="/assets/college-logo.svg" alt="College Logo" />
+          </div>
+          <div>
+            <span class="eyebrow">CAMPUS SIGNAGE SUITE</span>
+            <h1>Smart Digital Notice Board</h1>
+          </div>
+        </div>
+
+        <p class="showcase-copy">
+          Centralized command portal for publishing notices, event posters, and voice announcements across your campus 32" HDMI displays.
+        </p>
+
+        <ul class="feature-list">
+          <li>
+            <span class="check-dot"></span>
+            <span>Instant cloud-synced updates on 32" HDMI TVs</span>
+          </li>
+          <li>
+            <span class="check-dot"></span>
+            <span>Hands-free AI Voice Assistant with delete safety guard</span>
+          </li>
+          <li>
+            <span class="check-dot"></span>
+            <span>Encrypted hardware controller monitoring</span>
+          </li>
+        </ul>
+
+        <a href="/tv" target="_blank" rel="noopener" class="public-tv-link">
+          Open Public 32" TV Display &rarr;
+        </a>
+      </section>
+
+      <section class="login-form-panel">
+        <div class="form-header">
+          <h2>Administrator Sign In</h2>
+          <p>Enter your campus administrator credentials to continue.</p>
+        </div>
+
+        <div id="loginError" class="alert-error hidden" role="alert"></div>
+
+        <form id="loginForm">
+          <div class="field">
+            <label for="emailInput">Admin Username or Email</label>
+            <input
+              id="emailInput"
+              type="text"
+              autocomplete="username"
+              placeholder="sabari"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="passwordInput">Password</label>
+            <div class="password-wrap">
+              <input
+                id="passwordInput"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                required
+              />
+              <button type="button" id="togglePasswordBtn" class="toggle-pw" aria-label="Show password">
+                Show
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="loginSubmitBtn" class="btn-submit">
+            Sign In to Control Panel
+          </button>
+        </form>
+
+        <p class="security-note">
+          Protected by encrypted session cookies and rate-limited authentication.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>32" TV Digital Notice Board</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/college-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tv.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+  </div>
+
+  <div class="tv-shell">
+    <!-- Sleek Broadcast Header -->
+    <header class="tv-header">
+      <div class="tv-brand">
+        <div class="tv-logo-frame">
+          <img id="tvLogo" src="/assets/college-logo.svg" alt="College Logo" class="tv-logo" />
+        </div>
+        <div>
+          <h1 id="tvCollegeName">Sri Tech Institute of Engineering</h1>
+          <p id="tvCollegeSubtitle">Digital Notice Board</p>
+        </div>
+      </div>
+
+      <div class="tv-header-right">
+        <button id="fullscreenBtn" class="tv-fs-btn" title="Toggle Fullscreen">
+          Fullscreen
+        </button>
+        <div class="tv-clock-panel">
+          <div id="tvTime" class="tv-time">00:00:00</div>
+          <div id="tvDate" class="tv-date">Loading date...</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Editorial Signage -->
+    <main class="tv-main">
+      <!-- Featured Notice Card: Sapphire Hero Band + Crisp White Reading Stage -->
+      <section class="tv-notice-stage" id="tvNoticeStage">
+        <div class="tv-hero-band">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <div class="tv-stage-top">
+            <div class="tv-badges">
+              <span class="tv-cat-badge" id="tvCategoryBadge">GENERAL NOTICE</span>
+              <span class="tv-prio-badge hidden" id="tvPriorityBadge">IMPORTANT</span>
+            </div>
+            <span class="tv-date-chip" id="tvNoticeDate">Date: —</span>
+          </div>
+          <h2 id="tvNoticeTitle">Loading Notice...</h2>
+        </div>
+
+        <div class="tv-notice-body" id="tvNoticeBody">
+          <div class="tv-notice-text" id="tvNoticeTextWrap">
+            <p id="tvNoticeDescription">Connecting to notice board...</p>
+          </div>
+          <div class="tv-poster-wrap hidden" id="tvPosterWrap">
+            <img id="tvPosterImg" src="" alt="Notice Poster" />
+          </div>
+        </div>
+
+        <div class="tv-stage-footer">
+          <span id="tvUpdatedMeta" class="tv-footer-note">Updated automatically</span>
+          <span class="tv-live-pill online" id="tvSyncPill">
+            <span class="dot"></span>
+            <span id="tvSyncText">Live</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Important Announcements Floating Panel -->
+      <aside class="tv-announcements">
+        <div class="tv-aside-header">
+          <div class="tv-aside-title">
+            <span class="aside-icon-badge">
+              <svg class="tv-aside-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
+              </svg>
+            </span>
+            <h3>Important Announcements</h3>
+          </div>
+        </div>
+        <div id="tvAnnouncementsList" class="tv-ann-list">
+          <p class="tv-ann-empty">Loading announcements...</p>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Floating Bottom Ticker -->
+    <footer class="tv-ticker-wrap">
+      <div class="tv-ticker-bar">
+        <div class="tv-ticker-label">
+          <span class="ticker-dot"></span>
+          <span>UPDATES</span>
+        </div>
+        <div class="tv-ticker-track">
+          <div id="tvTickerText" class="tv-ticker-content">
+            Welcome to the Digital Notice Board
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/js/tv.js"></script>
+</body>
+</html>

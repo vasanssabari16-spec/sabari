@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets
+.env
+.env.local
+firebase-service-account.json
+*serviceAccount*.json
+esp32/SmartNoticeBoard_ESP32/config.h
+
+# Runtime Local Database & Uploaded Posters
+backend/data/db.json
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

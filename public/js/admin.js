@@ -1,0 +1,915 @@
+(() => {
+  const state = {
+    settings: {},
+    notices: [],
+    activeDisplay: {},
+    deviceStatus: { esp32: {}, tvScreensConnected: 0 },
+    recentCommands: [],
+    voiceLogs: [],
+    authRequired: false,
+  };
+
+  let ws = null;
+  let confirmResolver = null;
+  let recognition = null;
+  let isListening = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  const TAB_META = {
+    home: ['Command Center', 'Real-time overview for 32" HDMI Notice Board & Display Controller'],
+    notices: ['Notice Management', 'Create, edit, broadcast, or clear college notices and posters'],
+    voice: ['AI Voice Assistant', 'Control the notice board hands-free with natural speech'],
+    esp32: ['Display Controller', 'Monitor hardware connection and command acknowledgements'],
+    settings: ['Branding & Ticker Setup', 'Customize college identity and scrolling TV bulletin'],
+  };
+
+  // =========================================================================
+  // Initialization & Live Clock
+  // =========================================================================
+  async function init() {
+    startClock();
+    setupTabs();
+    setupCategoryPills();
+    setupNoticeForm();
+    setupVoiceAssistant();
+    setupEsp32Controls();
+    setupSettingsForm();
+    setupConfirmModal();
+    setupLogout();
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    $('noticeDateInput').value = todayStr;
+
+    const loaded = await loadBootstrap();
+    if (loaded) {
+      connectWebSocket();
+    }
+  }
+
+  function startClock() {
+    const update = () => {
+      const now = new Date();
+      $('liveDateTime').textContent = now.toLocaleString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+    };
+    update();
+    setInterval(update, 1000);
+  }
+
+  async function authFetch(url, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    const token = sessionStorage.getItem('adminToken');
+    if (token) {
+      headers['X-Admin-Token'] = token;
+    }
+    const res = await fetch(url, {
+      ...options,
+      headers,
+      credentials: 'same-origin',
+    });
+    if (res.status === 401) {
+      sessionStorage.removeItem('adminToken');
+      window.location.href = '/login';
+    }
+    return res;
+  }
+
+  async function loadBootstrap() {
+    try {
+      const res = await authFetch('/api/bootstrap');
+      if (res.status === 401) return false;
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Failed to load dashboard data');
+
+      applyState(data);
+      return true;
+    } catch (err) {
+      showToast(`Failed to connect to server: ${err.message}`, 'error');
+      return false;
+    }
+  }
+
+  function setupLogout() {
+    const handleLogout = async () => {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      } finally {
+        sessionStorage.removeItem('adminToken');
+        window.location.href = '/login';
+      }
+    };
+    $('logoutBtn').addEventListener('click', handleLogout);
+    $('mobileLogoutBtn').addEventListener('click', handleLogout);
+  }
+
+  function connectWebSocket() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const token = sessionStorage.getItem('adminToken');
+    const qs = token ? `&token=${encodeURIComponent(token)}` : '';
+    ws = new WebSocket(`${proto}//${location.host}/ws?role=admin${qs}`);
+
+    ws.onopen = () => {
+      $('wsStatusBanner').classList.add('hidden');
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg.type === 'SNAPSHOT') {
+          applyState(msg.data);
+          refreshLogs();
+        } else if (msg.type === 'DEVICE_STATUS') {
+          state.deviceStatus = msg.data;
+          renderDeviceStatus();
+        }
+      } catch {
+        // ignore invalid messages
+      }
+    };
+
+    ws.onclose = (ev) => {
+      if (ev.code === 1008) {
+        window.location.href = '/login';
+        return;
+      }
+      $('wsStatusBanner').classList.remove('hidden');
+      setTimeout(connectWebSocket, 3000);
+    };
+  }
+
+  async function refreshLogs() {
+    try {
+      const res = await authFetch('/api/esp32/status');
+      const data = await res.json();
+      if (data.ok) {
+        state.recentCommands = data.recentCommands || [];
+        renderEsp32Commands();
+      }
+      const boot = await authFetch('/api/bootstrap').then((r) => r.json());
+      if (boot.ok) {
+        state.voiceLogs = boot.voiceLogs || [];
+        renderVoiceLogs();
+        renderHomeActivity();
+      }
+    } catch {
+      // ignore transient errors
+    }
+  }
+
+  function applyState(data) {
+    if (data.settings) state.settings = data.settings;
+    if (data.notices) state.notices = data.notices;
+    if (data.activeDisplay) state.activeDisplay = data.activeDisplay;
+    if (data.deviceStatus) state.deviceStatus = data.deviceStatus;
+    if (data.recentCommands) state.recentCommands = data.recentCommands;
+    if (data.voiceLogs) state.voiceLogs = data.voiceLogs;
+    if (data.authRequired !== undefined) state.authRequired = Boolean(data.authRequired);
+
+    $('logoutBtn').classList.toggle('hidden', !state.authRequired);
+    $('mobileLogoutBtn').classList.toggle('hidden', !state.authRequired);
+
+    renderAll();
+  }
+
+  function renderAll() {
+    renderBranding();
+    renderStats();
+    renderHomePreview();
+    renderNoticeHistory();
+    renderDeviceStatus();
+    renderEsp32Commands();
+    renderVoiceLogs();
+    renderHomeActivity();
+    renderSettingsForm();
+  }
+
+  // =========================================================================
+  // Rendering
+  // =========================================================================
+  function renderBranding() {
+    const name = state.settings.collegeName || 'College Notice Board';
+    const sub = state.settings.collegeSubtitle || 'Smart Digital Notice Board';
+    const logo = state.settings.logoUrl || '/assets/college-logo.svg';
+
+    $('headerCollegeName').textContent = name;
+    $('headerCollegeSubtitle').textContent = sub;
+    $('headerLogo').src = logo;
+    $('mobileLogo').src = logo;
+    $('previewMiniCollege').textContent = name;
+  }
+
+  function renderStats() {
+    const total = state.notices.length;
+    const announcements = state.notices.filter(
+      (n) => n.category === 'announcement' || n.isAnnouncement
+    ).length;
+
+    $('statTotalNotices').textContent = total;
+    $('navNoticeCount').textContent = total;
+    $('statAnnouncementsCount').textContent = `${announcements} important announcements`;
+
+    const isCleared = Boolean(state.activeDisplay.isCleared);
+    $('statTvDisplayState').textContent = isCleared ? 'Standby' : 'Displaying';
+    $('statTvScreens').textContent = `${state.deviceStatus.tvScreensConnected || 0} HDMI screen(s) live`;
+
+    const espOnline = Boolean(state.deviceStatus.esp32?.online);
+    $('statEsp32State').textContent = espOnline ? 'Online' : 'Offline';
+    $('statEsp32Meta').textContent = espOnline
+      ? `IP ${state.deviceStatus.esp32.ip || 'Connected'}`
+      : 'Waiting for controller';
+
+    $('statStorageMode').textContent = 'Connected';
+    $('sidebarStoragePill').textContent = 'Active';
+    $('statAiEngine').textContent = 'Voice Assistant Ready';
+    $('voiceEngineLabel').textContent = 'Voice Assistant Ready';
+  }
+
+  function renderHomePreview() {
+    const d = state.activeDisplay || {};
+    const box = $('homePreviewBox');
+    const badge = $('homeDisplayBadge');
+    const posterEl = $('homePreviewPoster');
+
+    if (d.isCleared) {
+      box.classList.add('cleared');
+      badge.textContent = 'CLEARED';
+      badge.className = 'badge badge-amber';
+      $('homePreviewCategory').textContent = 'STANDBY';
+      $('homePreviewTitle').textContent = 'Display Cleared';
+      $('homePreviewDescription').textContent =
+        'The 32-inch TV screen is currently cleared. Send or select a notice to display.';
+      $('homePreviewDate').textContent = d.noticeDate || '';
+      posterEl.classList.add('hidden');
+      posterEl.src = '';
+    } else {
+      box.classList.remove('cleared');
+      badge.textContent = 'LIVE ON TV';
+      badge.className = 'badge badge-green';
+      $('homePreviewCategory').textContent = String(d.category || 'general').toUpperCase();
+      $('homePreviewTitle').textContent = d.title || 'No Notice';
+      $('homePreviewDescription').textContent = d.description || (d.posterUrl ? 'Poster notice active on TV.' : '');
+      $('homePreviewDate').textContent = d.noticeDate || '';
+
+      if (d.posterUrl) {
+        posterEl.src = d.posterUrl;
+        posterEl.classList.remove('hidden');
+      } else {
+        posterEl.classList.add('hidden');
+        posterEl.src = '';
+      }
+    }
+  }
+
+  function renderNoticeHistory() {
+    const query = ($('historySearchInput').value || '').toLowerCase().trim();
+    const catFilter = $('historyCategoryFilter').value;
+
+    const filtered = state.notices.filter((n) => {
+      const matchCat = catFilter === 'all' || n.category === catFilter;
+      const matchText =
+        !query ||
+        n.title.toLowerCase().includes(query) ||
+        (n.description || '').toLowerCase().includes(query);
+      return matchCat && matchText;
+    });
+
+    $('historyCountBadge').textContent = `${filtered.length} notice${filtered.length === 1 ? '' : 's'}`;
+    const list = $('noticeHistoryList');
+
+    if (!filtered.length) {
+      list.innerHTML = '<p class="muted-empty">No matching notices in history.</p>';
+      return;
+    }
+
+    list.innerHTML = '';
+    for (const n of filtered) {
+      const isActive =
+        !state.activeDisplay.isCleared && state.activeDisplay.activeNoticeId === n.id;
+
+      const item = document.createElement('article');
+      item.className = `notice-item${isActive ? ' is-active' : ''}`;
+
+      const statusBadge = isActive
+        ? '<span class="badge badge-green">ACTIVE ON TV</span>'
+        : n.status === 'cleared'
+        ? '<span class="badge badge-amber">CLEARED</span>'
+        : '<span class="badge badge-outline">HISTORY</span>';
+
+      const priorityBadge =
+        n.priority === 'urgent'
+          ? '<span class="badge badge-red">URGENT</span>'
+          : n.priority === 'important'
+          ? '<span class="badge badge-blue">IMPORTANT</span>'
+          : '';
+
+      const posterBadge = n.posterUrl
+        ? '<span class="badge badge-blue">POSTER</span>'
+        : '';
+
+      const posterHtml = n.posterUrl
+        ? `<img src="${escapeHtml(n.posterUrl)}" alt="Notice poster" class="history-poster-thumb" loading="lazy" />`
+        : '';
+
+      item.innerHTML = `
+        <div class="notice-item-head">
+          <h4>${escapeHtml(n.title)}</h4>
+          ${statusBadge}
+        </div>
+        <p>${escapeHtml(n.description)}</p>
+        ${posterHtml}
+        <div class="notice-item-foot">
+          <div class="notice-meta">
+            <span class="badge badge-outline">${escapeHtml(n.category.toUpperCase())}</span>
+            ${priorityBadge}
+            ${posterBadge}
+            <span>${escapeHtml(n.noticeDate || '')}</span>
+          </div>
+          <div class="notice-actions">
+            ${
+              isActive
+                ? ''
+                : `<button class="btn btn-primary btn-sm" data-action="display" data-id="${n.id}">Show on TV</button>`
+            }
+            <button class="btn btn-outline-blue btn-sm" data-action="edit" data-id="${n.id}">Edit</button>
+            <button class="btn btn-outline-danger btn-sm" data-action="delete" data-id="${n.id}">Delete</button>
+          </div>
+        </div>
+      `;
+      list.appendChild(item);
+    }
+  }
+
+  function renderDeviceStatus() {
+    const esp = state.deviceStatus.esp32 || {};
+    const online = Boolean(esp.online);
+
+    const headerPill = $('headerEspStatus');
+    headerPill.className = `status-pill ${online ? 'online' : 'offline'}`;
+    $('headerEspStatusText').textContent = online ? 'Online' : 'Offline';
+
+    $('espOnlineVal').textContent = online ? 'Online (Connected)' : 'Offline (Waiting)';
+    $('espOnlineVal').className = online ? 'text-success' : 'text-danger';
+    $('espDeviceIdVal').textContent = esp.deviceId || 'ESP32-BOARD-01';
+    $('espIpVal').textContent = esp.ip || '—';
+    $('espRssiVal').textContent = esp.rssi !== null && esp.rssi !== undefined ? `${esp.rssi} dBm` : '—';
+    $('espUptimeVal').textContent = esp.uptimeSec ? `${esp.uptimeSec}s` : '—';
+    $('espLastSeenVal').textContent = esp.lastSeen
+      ? new Date(esp.lastSeen).toLocaleTimeString()
+      : 'Never';
+    $('espLastCmdVal').textContent = esp.lastCommand || '—';
+    $('espAckVal').textContent = esp.lastCommandStatus || 'idle';
+  }
+
+  function renderEsp32Commands() {
+    const list = $('espCommandsList');
+    const cmds = state.recentCommands || [];
+    if (!cmds.length) {
+      list.innerHTML = '<p class="muted-empty">No hardware commands dispatched yet.</p>';
+      return;
+    }
+
+    list.innerHTML = cmds
+      .map(
+        (c) => `
+      <div class="activity-item">
+        <div class="activity-top">
+          <strong>${escapeHtml(c.command)}</strong>
+          <span class="badge ${c.status === 'acknowledged' ? 'badge-green' : 'badge-amber'}">${escapeHtml(
+          c.status.toUpperCase()
+        )}</span>
+        </div>
+        <div class="muted-sm">${escapeHtml(c.payload?.title || c.payload?.reason || 'Control signal')} • ${new Date(
+          c.createdAt
+        ).toLocaleTimeString()}</div>
+      </div>`
+      )
+      .join('');
+  }
+
+  function renderVoiceLogs() {
+    const list = $('voiceLogsList');
+    const logs = state.voiceLogs || [];
+    if (!logs.length) {
+      list.innerHTML = '<p class="muted-empty">No voice commands recorded yet.</p>';
+      return;
+    }
+
+    list.innerHTML = logs
+      .map(
+        (v) => `
+      <div class="activity-item">
+        <div class="activity-top">
+          <strong>"${escapeHtml(v.transcript)}"</strong>
+          <span class="badge badge-blue">${escapeHtml(v.intent)}</span>
+        </div>
+        <div>${escapeHtml(v.assistantReply || '')}</div>
+        <div class="muted-sm">${new Date(v.createdAt).toLocaleTimeString()}</div>
+      </div>`
+      )
+      .join('');
+  }
+
+  function renderHomeActivity() {
+    const list = $('homeActivityList');
+    const merged = [
+      ...(state.voiceLogs || []).slice(0, 4).map((v) => ({
+        title: `Voice: "${v.transcript}"`,
+        detail: v.assistantReply,
+        badge: v.intent,
+        time: v.createdAt,
+      })),
+      ...(state.recentCommands || []).slice(0, 4).map((c) => ({
+        title: `Controller: ${c.command}`,
+        detail: `Status: ${c.status}`,
+        badge: 'HARDWARE',
+        time: c.createdAt,
+      })),
+    ]
+      .sort((a, b) => new Date(b.time) - new Date(a.time))
+      .slice(0, 6);
+
+    if (!merged.length) {
+      list.innerHTML = '<p class="muted-empty">No recent voice or hardware activity yet.</p>';
+      return;
+    }
+
+    list.innerHTML = merged
+      .map(
+        (m) => `
+      <div class="activity-item">
+        <div class="activity-top">
+          <strong>${escapeHtml(m.title)}</strong>
+          <span class="badge badge-outline">${escapeHtml(m.badge)}</span>
+        </div>
+        <div class="muted-sm">${escapeHtml(m.detail || '')} • ${new Date(
+          m.time
+        ).toLocaleTimeString()}</div>
+      </div>`
+      )
+      .join('');
+  }
+
+  function renderSettingsForm() {
+    $('settingCollegeName').value = state.settings.collegeName || '';
+    $('settingCollegeSubtitle').value = state.settings.collegeSubtitle || '';
+    $('settingLogoUrl').value = state.settings.logoUrl || '/assets/college-logo.svg';
+    $('settingScrollingBanner').value = state.settings.scrollingBanner || '';
+    $('settingTickerSpeed').value = state.settings.tickerSpeedSec || 42;
+  }
+
+  // =========================================================================
+  // Tab Navigation & Category Pills
+  // =========================================================================
+  function setupTabs() {
+    document.querySelectorAll('.nav-tab[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tab);
+      });
+    });
+    document.querySelectorAll('[data-tab-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tabTarget);
+      });
+    });
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll('.nav-tab[data-tab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.tab-panel').forEach((p) => {
+      p.classList.toggle('active', p.id === `tab-${tabName}`);
+    });
+    const meta = TAB_META[tabName];
+    if (meta) {
+      $('pageHeading').textContent = meta[0];
+      $('pageSubheading').textContent = meta[1];
+    }
+  }
+
+  function setupCategoryPills() {
+    const container = $('categoryPills');
+    const select = $('noticeCategoryInput');
+    container.querySelectorAll('.pill-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setSelectedCategory(btn.dataset.value);
+      });
+    });
+    select.addEventListener('change', () => setSelectedCategory(select.value));
+  }
+
+  function setSelectedCategory(value) {
+    $('noticeCategoryInput').value = value;
+    $('categoryPills')
+      .querySelectorAll('.pill-opt')
+      .forEach((b) => b.classList.toggle('active', b.dataset.value === value));
+  }
+
+  // =========================================================================
+  // Notice Management Actions
+  // =========================================================================
+  function setPosterPreview(url) {
+    const clean = (url || '').trim();
+    $('noticePosterUrlInput').value = clean;
+    if (clean) {
+      $('posterPreviewImg').src = clean;
+      $('posterPreviewWrap').classList.remove('hidden');
+    } else {
+      $('posterPreviewImg').src = '';
+      $('posterPreviewWrap').classList.add('hidden');
+    }
+  }
+
+  function setupNoticeForm() {
+    $('noticeDescInput').addEventListener('input', () => {
+      $('descCharCount').textContent = `${$('noticeDescInput').value.length} / 1200`;
+    });
+
+    $('noticePosterUrlInput').addEventListener('input', () => {
+      setPosterPreview($('noticePosterUrlInput').value);
+    });
+
+    $('removePosterBtn').addEventListener('click', () => {
+      $('noticePosterFile').value = '';
+      setPosterPreview('');
+    });
+
+    $('noticePosterFile').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Poster image must be under 5 MB.', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await authFetch('/api/uploads/poster', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dataUrl: reader.result }),
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error || 'Poster upload failed');
+          setPosterPreview(data.url);
+          showToast('Poster uploaded and ready!', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    $('noticeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editingId = $('editingNoticeId').value;
+      const payload = {
+        title: $('noticeTitleInput').value.trim(),
+        description: $('noticeDescInput').value.trim(),
+        category: $('noticeCategoryInput').value,
+        priority: $('noticePriorityInput').value,
+        noticeDate: $('noticeDateInput').value,
+        posterUrl: $('noticePosterUrlInput').value.trim() || null,
+        publishNow: $('noticePublishNowInput').checked,
+      };
+
+      if (!payload.description && !payload.posterUrl) {
+        showToast('Please enter a notice description or upload a poster image.', 'error');
+        return;
+      }
+
+      try {
+        const url = editingId ? `/api/notices/${editingId}` : '/api/notices';
+        const method = editingId ? 'PUT' : 'POST';
+        const res = await authFetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed to save notice');
+
+        resetNoticeForm();
+        await loadBootstrap();
+        showToast(
+          editingId ? 'Notice updated successfully!' : 'Notice sent to 32" TV display!',
+          'success'
+        );
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('cancelEditBtn').addEventListener('click', resetNoticeForm);
+    $('clearDisplayBtn').addEventListener('click', handleClearDisplay);
+    $('homeClearDisplayBtn').addEventListener('click', handleClearDisplay);
+
+    $('historySearchInput').addEventListener('input', renderNoticeHistory);
+    $('historyCategoryFilter').addEventListener('change', renderNoticeHistory);
+
+    $('noticeHistoryList').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      const notice = state.notices.find((n) => n.id === id);
+      if (!notice) return;
+
+      if (action === 'edit') {
+        $('editingNoticeId').value = notice.id;
+        $('noticeTitleInput').value = notice.title;
+        $('noticeDescInput').value = notice.description || '';
+        $('descCharCount').textContent = `${(notice.description || '').length} / 1200`;
+        setSelectedCategory(notice.category);
+        $('noticePriorityInput').value = notice.priority;
+        $('noticeDateInput').value = notice.noticeDate || new Date().toISOString().slice(0, 10);
+        setPosterPreview(notice.posterUrl || '');
+        $('noticeFormHeading').textContent = 'Edit Existing Notice';
+        $('sendNoticeBtnText').textContent = 'Update Notice';
+        $('cancelEditBtn').classList.remove('hidden');
+        switchTab('notices');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (action === 'display') {
+        const res = await authFetch(`/api/notices/${id}/display`, { method: 'POST' });
+        const data = await res.json();
+        if (data.ok) {
+          await loadBootstrap();
+          showToast(`Displaying "${notice.title}" on TV`, 'success');
+        }
+      } else if (action === 'delete') {
+        const confirmed = await askConfirmation(
+          'Delete Notice',
+          `Are you sure you want to permanently delete "${notice.title}"?`
+        );
+        if (!confirmed) return;
+
+        const res = await authFetch(`/api/notices/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.ok) {
+          await loadBootstrap();
+          showToast('Notice deleted.', 'success');
+        }
+      }
+    });
+  }
+
+  function resetNoticeForm() {
+    $('editingNoticeId').value = '';
+    $('noticeForm').reset();
+    $('descCharCount').textContent = '0 / 1200';
+    setSelectedCategory('general');
+    setPosterPreview('');
+    $('noticeDateInput').value = new Date().toISOString().slice(0, 10);
+    $('noticePublishNowInput').checked = true;
+    $('noticeFormHeading').textContent = 'Publish New Notice';
+    $('sendNoticeBtnText').textContent = 'Send Notice';
+    $('cancelEditBtn').classList.add('hidden');
+  }
+
+  async function handleClearDisplay() {
+    try {
+      const res = await authFetch('/api/display/clear', { method: 'POST' });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Failed to clear display');
+      await loadBootstrap();
+      showToast('TV Display cleared & controller notified.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  // =========================================================================
+  // AI Voice Assistant
+  // =========================================================================
+  function setupVoiceAssistant() {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      $('speechSupportWarning').classList.remove('hidden');
+      $('micButton').disabled = true;
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        $('micButton').classList.add('listening');
+        $('micStatusText').textContent = 'Listening... Speak your command clearly';
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          transcript += event.results[i][0].transcript;
+        }
+        $('voiceTranscriptInput').value = transcript.trim();
+        if (event.results[event.results.length - 1].isFinal) {
+          processVoiceCommand(transcript.trim());
+        }
+      };
+
+      recognition.onerror = (event) => {
+        $('micStatusText').textContent = `Mic error (${event.error}). Try again or type command below.`;
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        $('micButton').classList.remove('listening');
+        if ($('micStatusText').textContent.startsWith('Listening')) {
+          $('micStatusText').textContent = 'Tap microphone and speak a command';
+        }
+      };
+
+      $('micButton').addEventListener('click', () => {
+        if (isListening) {
+          recognition.stop();
+        } else {
+          try {
+            recognition.start();
+          } catch {
+            // ignore duplicate start
+          }
+        }
+      });
+    }
+
+    $('voiceCommandForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = $('voiceTranscriptInput').value.trim();
+      if (text) processVoiceCommand(text);
+    });
+
+    document.querySelectorAll('.chip[data-cmd]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const cmd = chip.dataset.cmd;
+        $('voiceTranscriptInput').value = cmd;
+        processVoiceCommand(cmd);
+      });
+    });
+  }
+
+  async function processVoiceCommand(transcript) {
+    try {
+      $('voiceIntentBadge').textContent = 'PROCESSING...';
+      const res = await authFetch('/api/ai/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Voice processing error');
+
+      $('voiceIntentBadge').textContent = data.intent || 'DONE';
+      $('voiceReplyText').textContent = data.assistantReply || 'Processed.';
+      speakBack(data.assistantReply);
+
+      if (data.requiresConfirmation && data.pendingAction?.type === 'DELETE_NOTICE') {
+        const confirmed = await askConfirmation(
+          'Confirm Voice Delete Command',
+          `Voice Assistant understood: Delete "${data.pendingAction.noticeTitle}". Do you want to proceed?`
+        );
+
+        const confirmRes = await authFetch('/api/ai/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'DELETE_NOTICE',
+            noticeId: data.pendingAction.noticeId,
+            confirmed,
+          }),
+        });
+        const confirmData = await confirmRes.json();
+        $('voiceReplyText').textContent = confirmData.assistantReply;
+        speakBack(confirmData.assistantReply);
+        showToast(confirmData.assistantReply, confirmed ? 'success' : 'info');
+      } else {
+        showToast(data.assistantReply, data.intent === 'UNKNOWN' ? 'error' : 'success');
+      }
+
+      await loadBootstrap();
+    } catch (err) {
+      $('voiceIntentBadge').textContent = 'ERROR';
+      $('voiceReplyText').textContent = err.message;
+      showToast(err.message, 'error');
+    }
+  }
+
+  function speakBack(text) {
+    if (!$('voiceSpeakBackToggle').checked || !('speechSynthesis' in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1.02;
+    window.speechSynthesis.speak(utter);
+  }
+
+  // =========================================================================
+  // Hardware & Settings
+  // =========================================================================
+  function setupEsp32Controls() {
+    $('pingEsp32Btn').addEventListener('click', async () => {
+      try {
+        const res = await authFetch('/api/esp32/ping', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Ping failed');
+        await refreshLogs();
+        showToast('PING command queued for display controller.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  }
+
+  function setupSettingsForm() {
+    $('settingLogoFile').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        $('settingLogoUrl').value = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    $('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        collegeName: $('settingCollegeName').value.trim(),
+        collegeSubtitle: $('settingCollegeSubtitle').value.trim(),
+        logoUrl: $('settingLogoUrl').value.trim() || '/assets/college-logo.svg',
+        scrollingBanner: $('settingScrollingBanner').value.trim(),
+        tickerSpeedSec: Number($('settingTickerSpeed').value || 42),
+      };
+
+      try {
+        const res = await authFetch('/api/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed to update settings');
+        await loadBootstrap();
+        showToast('College settings saved & pushed to TV!', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  }
+
+  // =========================================================================
+  // Confirmation Modal & Helpers
+  // =========================================================================
+  function setupConfirmModal() {
+    $('confirmCancelBtn').addEventListener('click', () => closeConfirm(false));
+    $('confirmApproveBtn').addEventListener('click', () => closeConfirm(true));
+  }
+
+  function askConfirmation(title, message) {
+    $('confirmTitle').textContent = title;
+    $('confirmMessage').textContent = message;
+    $('confirmModal').classList.remove('hidden');
+    $('confirmModal').setAttribute('aria-hidden', 'false');
+    return new Promise((resolve) => {
+      confirmResolver = resolve;
+    });
+  }
+
+  function closeConfirm(result) {
+    $('confirmModal').classList.add('hidden');
+    $('confirmModal').setAttribute('aria-hidden', 'true');
+    if (confirmResolver) {
+      confirmResolver(result);
+      confirmResolver = null;
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(message, type = 'info') {
+    const el = $('toast');
+    el.textContent = message;
+    el.className = `toast ${type}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.add('hidden');
+    }, 3600);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

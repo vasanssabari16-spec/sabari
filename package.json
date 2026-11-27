@@ -1,0 +1,29 @@
+{
+  "name": "smart-digital-notice-board",
+  "version": "1.0.0",
+  "description": "Smart Digital Notice Board with AI Support Using ESP32 and HDMI Multimedia Board",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "test": "node --test tests/*.test.js",
+    "sim:esp32": "node scripts/simulate-esp32.js"
+  },
+  "keywords": [
+    "smart-notice-board",
+    "esp32",
+    "firebase",
+    "web-speech-api",
+    "ai-assistant",
+    "hdmi-display",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2",
+    "ws": "^8.18.0"
+  }
+}

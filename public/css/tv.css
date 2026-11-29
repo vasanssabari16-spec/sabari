@@ -155,7 +155,7 @@ h1, h2, h3, h4, .tv-time {
 }
 
 body.idle-cursor { cursor: none; }
-body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
+body.idle-cursor .tv-fs-btn:not(.needs-click) { opacity: 0; pointer-events: none; }
 
 .tv-sound-btn.needs-click {
   background: #f59e0b;

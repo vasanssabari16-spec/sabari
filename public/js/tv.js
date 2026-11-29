@@ -260,7 +260,10 @@
     if (data.settings) renderSettings(data.settings);
     if (data.activeDisplay) renderActiveNotice(data.activeDisplay);
     if (data.notices) {
-      renderAnnouncements(data.notices);
+      const activeId = data.activeDisplay && !data.activeDisplay.isCleared
+        ? data.activeDisplay.activeNoticeId
+        : null;
+      renderAnnouncements(data.notices, activeId);
       renderTicker(data.settings, data.notices);
     }
   }
@@ -404,6 +407,16 @@
       $('tvNoticeDescription').textContent = desc;
       $('tvUpdatedMeta').textContent = `Last updated at ${formatTime(display.updatedAt)}`;
 
+      const catChipMap = {
+        general: 'General Circular',
+        exam: 'Examination Cell',
+        announcement: 'Campus Announcement',
+        event: 'Campus Event',
+      };
+      $('tvChipCategory').textContent = catChipMap[display.category] || 'Notice Board';
+      $('tvChipPriority').textContent = `Priority: ${String(display.priority || 'normal').toUpperCase()}`;
+      $('tvChipIssued').textContent = display.noticeDate ? `Issued ${display.noticeDate}` : 'Live Feed';
+
       // Reset layout classes first
       stage.classList.remove('video-mode');
       bodyEl.classList.remove('with-poster', 'poster-only', 'with-media', 'media-only', 'video-showcase');
@@ -500,7 +513,7 @@
     }
   }
 
-  function renderAnnouncements(notices) {
+  function renderAnnouncements(notices, activeId = null) {
     const important = notices
       .filter(
         (n) =>
@@ -512,6 +525,7 @@
       )
       .slice(0, 3);
 
+    $('tvAsideCount').textContent = `${important.length} PINNED`;
     const container = $('tvAnnouncementsList');
     if (!important.length) {
       container.innerHTML = '<p class="tv-ann-empty">No important announcements at this time.</p>';
@@ -519,19 +533,32 @@
     }
 
     container.innerHTML = important
-      .map(
-        (item) => `
-      <article class="tv-ann-card ${item.priority === 'urgent' ? 'urgent' : ''}">
+      .map((item) => {
+        const isCurrent = Boolean(activeId && item.id === activeId);
+        const cls = [
+          'tv-ann-card',
+          item.priority === 'urgent' ? 'urgent' : '',
+          item.category === 'exam' ? 'exam' : '',
+          isCurrent ? 'is-current' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const onAirPill = isCurrent ? '<span class="tv-ann-pill on-air">ON SCREEN</span>' : '';
+        return `
+      <article class="${cls}">
         <div>
           <div class="tv-ann-top">
-            <span class="tv-ann-pill">${escapeHtml(item.category.toUpperCase())}</span>
+            <div class="tv-ann-pills">
+              <span class="tv-ann-pill">${escapeHtml(item.category.toUpperCase())}</span>
+              ${onAirPill}
+            </div>
             <span class="tv-ann-date">${escapeHtml(item.noticeDate || '')}</span>
           </div>
           <h4>${escapeHtml(item.title)}</h4>
         </div>
         <p>${escapeHtml(item.description)}</p>
-      </article>`
-      )
+      </article>`;
+      })
       .join('');
   }
 

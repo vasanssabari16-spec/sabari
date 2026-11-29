@@ -24,7 +24,7 @@ body {
   height: 100%;
   overflow: hidden;
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  background: var(--bg);
+  background: linear-gradient(145deg, #e5effd 0%, #f5f9ff 52%, #dfecfc 100%);
   color: var(--text);
 }
 
@@ -236,10 +236,20 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
   position: absolute;
   right: -70px;
   top: -70px;
-  width: 260px;
-  height: 260px;
+  width: 280px;
+  height: 280px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(125, 211, 252, 0.28) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(125, 211, 252, 0.34) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-grid-pattern {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.45), transparent 72%);
+  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.45), transparent 72%);
   pointer-events: none;
 }
 
@@ -247,14 +257,16 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
   position: relative;
   z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
   margin-bottom: 18px;
 }
 
 .tv-badges {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
@@ -323,10 +335,55 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 24px 32px;
+  padding: 28px 36px;
   overflow: hidden;
-  background: #ffffff;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
   min-height: 0;
+}
+
+.tv-editorial-accent {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.editorial-line {
+  width: 32px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue-600), var(--sky-500));
+}
+
+.editorial-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--blue-700);
+}
+
+.tv-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.tv-info-chip {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1e40af;
+  background: #eff6ff;
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  padding: 6px 13px;
+  border-radius: 999px;
+}
+
+.tv-notice-body.video-showcase .tv-editorial-accent,
+.tv-notice-body.video-showcase .tv-meta-pills,
+.tv-notice-stage.standby .tv-editorial-accent,
+.tv-notice-stage.standby .tv-meta-pills {
+  display: none;
 }
 
 .tv-notice-body.with-poster,
@@ -611,6 +668,18 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
   letter-spacing: -0.01em;
 }
 
+.tv-aside-count {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--blue-700);
+  background: #e0edff;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .tv-ann-list {
   padding: 4px 16px 16px;
   display: grid;
@@ -623,22 +692,38 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
 
 .tv-ann-card {
   background: #ffffff;
-  border: 1px solid rgba(12, 36, 84, 0.06);
-  border-radius: 16px;
-  padding: 15px 17px;
-  box-shadow: 0 6px 18px -6px rgba(12, 36, 84, 0.08);
+  border: 1px solid rgba(12, 36, 84, 0.07);
+  border-radius: 18px;
+  padding: 15px 18px;
+  box-shadow: 0 8px 20px -8px rgba(12, 36, 84, 0.08);
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   gap: 8px;
   min-height: 0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tv-ann-card.is-current {
+  background: linear-gradient(155deg, #f0f7ff 0%, #ffffff 100%);
+  border-color: rgba(37, 99, 235, 0.28);
+  box-shadow: 0 12px 24px -10px rgba(37, 99, 235, 0.2);
 }
 
 .tv-ann-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 6px 10px;
   margin-bottom: 6px;
+}
+
+.tv-ann-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .tv-ann-pill {
@@ -649,9 +734,20 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
   border-radius: 999px;
   background: #eff6ff;
   color: var(--blue-700);
+  white-space: nowrap;
 }
 
-.tv-ann-card.urgent .tv-ann-pill {
+.tv-ann-pill.on-air {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.tv-ann-card.exam .tv-ann-pill:not(.on-air) {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.tv-ann-card.urgent .tv-ann-pill:not(.on-air) {
   background: #fef2f2;
   color: #dc2626;
 }
@@ -660,6 +756,7 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
   font-size: 0.72rem;
   font-weight: 600;
   color: #7c8da6;
+  white-space: nowrap;
 }
 
 .tv-ann-card h4 {
@@ -696,29 +793,32 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
 .tv-ticker-bar {
   width: 100%;
   min-width: 0;
-  background: #061634;
+  background: linear-gradient(90deg, #061634 0%, #0a2352 100%);
   color: #ffffff;
   border-radius: 16px;
   display: flex;
   align-items: center;
-  height: 46px;
+  height: 48px;
   overflow: hidden;
-  box-shadow: 0 12px 28px -10px rgba(6, 22, 52, 0.4);
+  box-shadow: 0 14px 30px -10px rgba(6, 22, 52, 0.42);
 }
 
 .tv-ticker-label {
   background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
   color: #ffffff;
   font-weight: 800;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   letter-spacing: 0.08em;
-  padding: 0 20px;
-  height: 100%;
+  padding: 0 16px;
+  margin: 6px 4px 6px 6px;
+  height: calc(100% - 12px);
+  border-radius: 11px;
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
   z-index: 2;
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
 }
 
 .ticker-dot {
@@ -739,6 +839,8 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+  mask-image: linear-gradient(to right, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%);
 }
 
 .tv-ticker-content {

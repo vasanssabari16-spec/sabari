@@ -45,10 +45,11 @@
 
     <!-- Main 2-Column Editorial Signage -->
     <main class="tv-main">
-      <!-- Featured Notice Card: Sapphire Hero Band + Crisp White Reading Stage -->
+      <!-- Featured Notice Card: Sapphire Hero Band + Crisp Editorial Reading Stage -->
       <section class="tv-notice-stage" id="tvNoticeStage">
         <div class="tv-hero-band">
           <div class="hero-glow" aria-hidden="true"></div>
+          <div class="hero-grid-pattern" aria-hidden="true"></div>
           <div class="tv-stage-top">
             <div class="tv-badges">
               <span class="tv-cat-badge" id="tvCategoryBadge">GENERAL NOTICE</span>
@@ -61,7 +62,16 @@
 
         <div class="tv-notice-body" id="tvNoticeBody">
           <div class="tv-notice-text" id="tvNoticeTextWrap">
+            <div class="tv-editorial-accent" id="tvEditorialAccent" aria-hidden="true">
+              <span class="editorial-line"></span>
+              <span class="editorial-label">OFFICIAL CAMPUS CIRCULAR</span>
+            </div>
             <p id="tvNoticeDescription">Connecting to notice board...</p>
+            <div class="tv-meta-pills" id="tvMetaPills">
+              <span class="tv-info-chip" id="tvChipCategory">Category: General</span>
+              <span class="tv-info-chip" id="tvChipPriority">Priority: Normal</span>
+              <span class="tv-info-chip" id="tvChipIssued">Campus Display</span>
+            </div>
           </div>
           <div class="tv-poster-wrap hidden" id="tvPosterWrap">
             <img id="tvPosterImg" src="" alt="Notice Poster" />
@@ -109,6 +119,7 @@
             </span>
             <h3>Important Announcements</h3>
           </div>
+          <span class="tv-aside-count" id="tvAsideCount">LIVE</span>
         </div>
         <div id="tvAnnouncementsList" class="tv-ann-list">
           <p class="tv-ann-empty">Loading announcements...</p>

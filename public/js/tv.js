@@ -513,44 +513,50 @@
     }
   }
 
+  function isNoticePinned(n) {
+    if (!n) return false;
+    if (n.isPinned !== undefined) return Boolean(n.isPinned);
+    return Boolean(
+      n.isAnnouncement ||
+        n.category === 'announcement' ||
+        n.priority === 'important' ||
+        n.priority === 'urgent'
+    );
+  }
+
   function renderAnnouncements(notices, activeId = null) {
     const important = notices
-      .filter(
-        (n) =>
-          n.isAnnouncement ||
-          n.category === 'announcement' ||
-          n.category === 'exam' ||
-          n.priority === 'important' ||
-          n.priority === 'urgent'
-      )
+      .filter((n) => n && (!activeId || n.id !== activeId) && isNoticePinned(n))
+      .sort((a, b) => {
+        const aPin = a.isPinned === true ? 1 : 0;
+        const bPin = b.isPinned === true ? 1 : 0;
+        if (aPin !== bPin) return bPin - aPin;
+        return new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime();
+      })
       .slice(0, 3);
 
     $('tvAsideCount').textContent = `${important.length} PINNED`;
     const container = $('tvAnnouncementsList');
     if (!important.length) {
-      container.innerHTML = '<p class="tv-ann-empty">No important announcements at this time.</p>';
+      container.innerHTML = '<p class="tv-ann-empty">No other pinned announcements right now.</p>';
       return;
     }
 
     container.innerHTML = important
       .map((item) => {
-        const isCurrent = Boolean(activeId && item.id === activeId);
         const cls = [
           'tv-ann-card',
           item.priority === 'urgent' ? 'urgent' : '',
           item.category === 'exam' ? 'exam' : '',
-          isCurrent ? 'is-current' : '',
         ]
           .filter(Boolean)
           .join(' ');
-        const onAirPill = isCurrent ? '<span class="tv-ann-pill on-air">ON SCREEN</span>' : '';
         return `
       <article class="${cls}">
         <div>
           <div class="tv-ann-top">
             <div class="tv-ann-pills">
               <span class="tv-ann-pill">${escapeHtml(item.category.toUpperCase())}</span>
-              ${onAirPill}
             </div>
             <span class="tv-ann-date">${escapeHtml(item.noticeDate || '')}</span>
           </div>

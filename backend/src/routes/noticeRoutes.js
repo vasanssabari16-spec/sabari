@@ -50,6 +50,7 @@ function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
         mediaMuted = false,
         publishNow = true,
         isAnnouncement,
+        isPinned,
       } = req.body || {};
 
       if (!title || !String(title).trim()) {
@@ -80,6 +81,7 @@ function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
           audioUrl,
           mediaMuted,
           isAnnouncement,
+          isPinned,
         },
         { publishNow: Boolean(publishNow), updatedBy: 'admin' }
       );
@@ -112,6 +114,7 @@ function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
         audioUrl,
         mediaMuted,
         isAnnouncement,
+        isPinned,
       } = req.body || {};
 
       if (title !== undefined && !String(title).trim()) {
@@ -132,6 +135,7 @@ function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
           audioUrl,
           mediaMuted,
           isAnnouncement,
+          isPinned,
         },
         'admin'
       );

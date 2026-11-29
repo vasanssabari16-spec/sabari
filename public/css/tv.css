@@ -389,9 +389,38 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
 .tv-notice-body.with-poster,
 .tv-notice-body.with-media {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 24px;
-  align-items: center;
+  grid-template-columns: 1.08fr 0.92fr;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 22px;
+  padding: 18px 28px;
+  align-items: stretch;
+}
+
+.tv-notice-body.with-poster .tv-notice-text,
+.tv-notice-body.with-media:not(.video-showcase) .tv-notice-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.tv-notice-body.with-poster .tv-editorial-accent,
+.tv-notice-body.with-media:not(.video-showcase) .tv-editorial-accent {
+  margin-bottom: 8px;
+}
+
+.tv-notice-body.with-poster .tv-notice-text p,
+.tv-notice-body.with-media:not(.video-showcase) .tv-notice-text p {
+  font-size: clamp(0.92rem, 1.24vw, 1.26rem);
+  line-height: 1.46;
+}
+
+.tv-notice-body.with-poster .tv-meta-pills,
+.tv-notice-body.with-media:not(.video-showcase) .tv-meta-pills {
+  margin-top: 12px;
+  gap: 6px;
 }
 
 .tv-notice-body.video-showcase {
@@ -463,7 +492,16 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
   padding: 10px;
 }
 
-.tv-poster-wrap img,
+.tv-poster-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  object-fit: contain;
+  box-shadow: 0 10px 26px rgba(9, 33, 77, 0.12);
+}
+
 .tv-video-wrap video {
   max-width: 100%;
   max-height: 100%;
@@ -704,12 +742,6 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.tv-ann-card.is-current {
-  background: linear-gradient(155deg, #f0f7ff 0%, #ffffff 100%);
-  border-color: rgba(37, 99, 235, 0.28);
-  box-shadow: 0 12px 24px -10px rgba(37, 99, 235, 0.2);
-}
-
 .tv-ann-top {
   display: flex;
   flex-wrap: wrap;
@@ -737,17 +769,12 @@ body.idle-cursor .tv-fs-btn { opacity: 0; pointer-events: none; }
   white-space: nowrap;
 }
 
-.tv-ann-pill.on-air {
-  background: #10b981;
-  color: #ffffff;
-}
-
-.tv-ann-card.exam .tv-ann-pill:not(.on-air) {
+.tv-ann-card.exam .tv-ann-pill {
   background: #fef3c7;
   color: #b45309;
 }
 
-.tv-ann-card.urgent .tv-ann-pill:not(.on-air) {
+.tv-ann-card.urgent .tv-ann-pill {
   background: #fef2f2;
   color: #dc2626;
 }

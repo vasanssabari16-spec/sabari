@@ -263,6 +263,16 @@ class StorageService {
     const videoUrl = sanitizeMediaUrl(input.videoUrl, 'video');
     const audioUrl = sanitizeMediaUrl(input.audioUrl, 'audio');
     const mediaType = normalizeMediaType(input.mediaType, { posterUrl, videoUrl, audioUrl });
+    const explicitPinned =
+      input.isPinned !== undefined
+        ? Boolean(input.isPinned)
+        : Boolean(
+            input.isAnnouncement ||
+              input.category === 'announcement' ||
+              input.priority === 'important' ||
+              input.priority === 'urgent'
+          );
+
     const notice = {
       id,
       title: String(input.title || '').trim(),
@@ -278,10 +288,12 @@ class StorageService {
       status: options.publishNow ? 'active' : 'history',
       isAnnouncement: Boolean(
         input.isAnnouncement ||
+          explicitPinned ||
           input.category === 'announcement' ||
           input.priority === 'important' ||
           input.priority === 'urgent'
       ),
+      isPinned: explicitPinned,
       createdAt: now,
       updatedAt: now,
     };
@@ -408,6 +420,10 @@ class StorageService {
         patch.isAnnouncement !== undefined
           ? Boolean(patch.isAnnouncement)
           : existing.isAnnouncement,
+      isPinned:
+        patch.isPinned !== undefined
+          ? Boolean(patch.isPinned)
+          : existing.isPinned,
       updatedAt: now,
     };
 

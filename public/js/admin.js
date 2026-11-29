@@ -206,11 +206,20 @@
     $('previewMiniCollege').textContent = name;
   }
 
+  function isNoticePinned(n) {
+    if (!n) return false;
+    if (n.isPinned !== undefined) return Boolean(n.isPinned);
+    return Boolean(
+      n.isAnnouncement ||
+        n.category === 'announcement' ||
+        n.priority === 'important' ||
+        n.priority === 'urgent'
+    );
+  }
+
   function renderStats() {
     const total = state.notices.length;
-    const announcements = state.notices.filter(
-      (n) => n.category === 'announcement' || n.isAnnouncement
-    ).length;
+    const announcements = state.notices.filter(isNoticePinned).length;
 
     $('statTotalNotices').textContent = total;
     $('navNoticeCount').textContent = total;
@@ -349,6 +358,10 @@
       const audioBadge = n.audioUrl
         ? '<span class="badge badge-blue">AUDIO</span>'
         : '';
+      const pinned = isNoticePinned(n);
+      const pinnedBadge = pinned
+        ? '<span class="badge badge-green">PINNED</span>'
+        : '';
 
       const posterHtml = n.posterUrl
         ? `<img src="${escapeHtml(n.posterUrl)}" alt="Notice poster" class="history-poster-thumb" loading="lazy" />`
@@ -373,6 +386,7 @@
           <div class="notice-meta">
             <span class="badge badge-outline">${escapeHtml(n.category.toUpperCase())}</span>
             ${priorityBadge}
+            ${pinnedBadge}
             ${posterBadge}
             ${videoBadge}
             ${audioBadge}
@@ -384,6 +398,9 @@
                 ? ''
                 : `<button class="btn btn-primary btn-sm" data-action="display" data-id="${n.id}">Show on TV</button>`
             }
+            <button class="btn ${pinned ? 'btn-sky' : 'btn-outline-blue'} btn-sm" data-action="pin" data-id="${n.id}">${
+        pinned ? 'Unpin' : 'Pin'
+      }</button>
             <button class="btn btn-outline-blue btn-sm" data-action="edit" data-id="${n.id}">Edit</button>
             <button class="btn btn-outline-danger btn-sm" data-action="delete" data-id="${n.id}">Delete</button>
           </div>
@@ -761,6 +778,7 @@
         audioUrl: $('noticeAudioUrlInput').value.trim() || null,
         mediaMuted: $('noticeMediaMutedInput').checked,
         publishNow: $('noticePublishNowInput').checked,
+        isPinned: $('noticePinnedInput').checked,
       };
 
       if (!payload.description && !payload.posterUrl && !payload.videoUrl && !payload.audioUrl) {
@@ -813,6 +831,7 @@
         $('noticePriorityInput').value = notice.priority;
         $('noticeDateInput').value = notice.noticeDate || new Date().toISOString().slice(0, 10);
         $('noticeMediaMutedInput').checked = Boolean(notice.mediaMuted);
+        $('noticePinnedInput').checked = isNoticePinned(notice);
         setPosterPreview(notice.posterUrl || '');
         setVideoPreview(notice.videoUrl || '');
         setAudioPreview(notice.audioUrl || '');
@@ -825,6 +844,23 @@
         $('cancelEditBtn').classList.remove('hidden');
         switchTab('notices');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (action === 'pin') {
+        const nextPinned = !isNoticePinned(notice);
+        const res = await authFetch(`/api/notices/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ isPinned: nextPinned }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          await loadBootstrap();
+          showToast(
+            nextPinned
+              ? `Pinned "${notice.title}" to Important Announcements`
+              : `Unpinned "${notice.title}" from Important Announcements`,
+            'success'
+          );
+        }
       } else if (action === 'display') {
         const res = await authFetch(`/api/notices/${id}/display`, { method: 'POST' });
         const data = await res.json();
@@ -861,6 +897,7 @@
     $('noticeMediaMutedInput').checked = false;
     $('noticeDateInput').value = new Date().toISOString().slice(0, 10);
     $('noticePublishNowInput').checked = true;
+    $('noticePinnedInput').checked = false;
     $('noticeFormHeading').textContent = 'Publish New Notice';
     $('sendNoticeBtnText').textContent = 'Send Notice';
     $('cancelEditBtn').classList.add('hidden');

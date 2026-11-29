@@ -155,11 +155,13 @@ describe('Smart Digital Notice Board Integration Tests', () => {
       body: JSON.stringify({
         title: 'AI Lab Seminar Updated',
         description: 'Rescheduled to 2:00 PM in Seminar Hall.',
+        isPinned: true,
       }),
     });
     assert.equal(editRes.status, 200);
     const edited = await editRes.json();
     assert.equal(edited.notice.title, 'AI Lab Seminar Updated');
+    assert.equal(edited.notice.isPinned, true);
 
     const listRes = await fetch(`${baseUrl}/api/notices`);
     const listBody = await listRes.json();

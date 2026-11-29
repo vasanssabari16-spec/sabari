@@ -41,7 +41,8 @@
       const dur = Number.isFinite(videoEl.duration) && videoEl.duration > 0
         ? ` / ${formatSecs(videoEl.duration)}`
         : '';
-      $('tvUpdatedMeta').textContent = `${prefix} (${cur}${dur})`;
+      const soundNote = videoEl.muted || videoEl.volume === 0 ? 'Muted' : 'Sound On';
+      $('tvUpdatedMeta').textContent = `${prefix} • ${soundNote} (${cur}${dur})`;
     };
     const ensureVideoPlays = () => {
       if (!currentDisplay?.videoUrl || currentDisplay.isCleared) return;
@@ -66,18 +67,46 @@
     });
     videoEl.addEventListener('pause', () => updateVideoMeta('Video Paused'));
     videoEl.addEventListener('waiting', () => updateVideoMeta('Buffering Video...'));
+    videoEl.addEventListener('volumechange', () => {
+      updateVideoMeta(videoEl.paused ? 'Video Paused' : 'Video Playing');
+      if (!videoEl.muted && videoEl.volume > 0 && currentDisplay?.videoUrl) {
+        userSoundPref = 'on';
+        $('tvSoundToggleBtn').classList.remove('needs-click');
+        $('tvSoundToggleBtn').textContent = 'Sound: On';
+      } else if (videoEl.muted && userSoundPref === 'on') {
+        userSoundPref = 'muted';
+        $('tvSoundToggleBtn').textContent = 'Sound: Muted';
+      }
+    });
 
     const audioEl = $('tvAudioPlayer');
     const syncEq = (isPlaying) => {
       $('tvAudioEqHero').classList.toggle('playing', isPlaying);
       $('tvAudioEqBar').classList.toggle('playing', isPlaying);
       $('tvAudioStatusText').textContent = isPlaying
-        ? 'Audio Broadcast Playing'
+        ? audioEl.muted
+          ? 'Audio Broadcast Muted'
+          : 'Audio Broadcast Playing'
         : 'Audio Ready (Press Play or Enable Sound)';
     };
+    const ensureAudioPlays = () => {
+      if (!currentDisplay?.audioUrl || currentDisplay.isCleared) return;
+      if (audioEl.paused) {
+        tryPlayElement(audioEl, userSoundPref === 'muted');
+      }
+    };
+    audioEl.addEventListener('error', () => {
+      if (audioEl.getAttribute('src')) {
+        $('tvAudioStatusText').textContent = 'Audio playback error. Try MP3, WAV, or OGG.';
+      }
+    });
+    audioEl.addEventListener('loadeddata', ensureAudioPlays);
+    audioEl.addEventListener('canplay', ensureAudioPlays);
     audioEl.addEventListener('play', () => syncEq(true));
+    audioEl.addEventListener('playing', () => syncEq(true));
     audioEl.addEventListener('pause', () => syncEq(false));
     audioEl.addEventListener('ended', () => syncEq(false));
+    audioEl.addEventListener('volumechange', () => syncEq(!audioEl.paused));
   }
 
   function setupSoundToggle() {
@@ -98,15 +127,26 @@
     btn.addEventListener('click', async () => {
       const videoEl = $('tvVideoPlayer');
       const audioEl = $('tvAudioPlayer');
-      const wasMutedOrPrompt =
-        userSoundPref === 'muted' || btn.classList.contains('needs-click');
+      const videoIsCurrentlyMuted =
+        Boolean(currentDisplay?.videoUrl) && (videoEl.muted || videoEl.volume === 0);
+      const audioIsCurrentlyMuted =
+        Boolean(currentDisplay?.audioUrl) && (audioEl.muted || audioEl.volume === 0);
+      const shouldTurnOn =
+        userSoundPref === 'muted' ||
+        btn.classList.contains('needs-click') ||
+        videoIsCurrentlyMuted ||
+        audioIsCurrentlyMuted;
 
-      if (wasMutedOrPrompt) {
+      if (shouldTurnOn) {
         userSoundPref = 'on';
+        videoEl.volume = 1;
         videoEl.muted = false;
         videoEl.defaultMuted = false;
         videoEl.removeAttribute('muted');
+        audioEl.volume = 1;
         audioEl.muted = false;
+        audioEl.defaultMuted = false;
+        audioEl.removeAttribute('muted');
         if (currentDisplay?.videoUrl && !$('tvVideoWrap').classList.contains('hidden')) {
           try {
             await videoEl.play();
@@ -254,6 +294,7 @@
 
   async function tryPlayElement(el, preferMuted) {
     const muteTarget = Boolean(preferMuted);
+    el.volume = 1;
     el.defaultMuted = muteTarget;
     el.muted = muteTarget;
     if (muteTarget) {

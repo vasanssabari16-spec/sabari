@@ -29,20 +29,43 @@
       }
     });
     const videoEl = $('tvVideoPlayer');
-    videoEl.addEventListener('error', () => {
-      if (videoEl.getAttribute('src')) {
-        $('tvVideoWrap').classList.add('hidden');
-      }
-    });
+    const formatSecs = (sec) => {
+      if (!Number.isFinite(sec) || sec < 0) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    };
+    const updateVideoMeta = (prefix) => {
+      if (!currentDisplay?.videoUrl || currentDisplay.isCleared) return;
+      const cur = formatSecs(videoEl.currentTime);
+      const dur = Number.isFinite(videoEl.duration) && videoEl.duration > 0
+        ? ` / ${formatSecs(videoEl.duration)}`
+        : '';
+      $('tvUpdatedMeta').textContent = `${prefix} (${cur}${dur})`;
+    };
     const ensureVideoPlays = () => {
       if (!currentDisplay?.videoUrl || currentDisplay.isCleared) return;
       if (videoEl.paused) {
-        const shouldMute = userSoundPref === 'muted' || Boolean(currentDisplay.mediaMuted);
+        const shouldMute =
+          userSoundPref === 'muted' || (Boolean(currentDisplay.mediaMuted) && userSoundPref !== 'on');
         tryPlayElement(videoEl, shouldMute);
       }
     };
+    videoEl.addEventListener('error', () => {
+      if (videoEl.getAttribute('src')) {
+        const errCode = videoEl.error?.code;
+        $('tvUpdatedMeta').textContent = `Video playback error (code ${errCode || 'unknown'}). Try MP4 (H.264) or WEBM.`;
+      }
+    });
+    videoEl.addEventListener('loadedmetadata', ensureVideoPlays);
     videoEl.addEventListener('loadeddata', ensureVideoPlays);
     videoEl.addEventListener('canplay', ensureVideoPlays);
+    videoEl.addEventListener('playing', () => updateVideoMeta('Video Playing'));
+    videoEl.addEventListener('timeupdate', () => {
+      if (!videoEl.paused) updateVideoMeta('Video Playing');
+    });
+    videoEl.addEventListener('pause', () => updateVideoMeta('Video Paused'));
+    videoEl.addEventListener('waiting', () => updateVideoMeta('Buffering Video...'));
 
     const audioEl = $('tvAudioPlayer');
     const syncEq = (isPlaying) => {

@@ -75,7 +75,11 @@ function createInitialState() {
     },
     notices: notices.map((n, idx) => ({
       ...n,
+      mediaType: idx === 0 ? 'image' : 'text',
       posterUrl: idx === 0 ? '/assets/sample-expo-poster.jpg' : null,
+      videoUrl: null,
+      audioUrl: null,
+      mediaMuted: false,
     })),
     activeDisplay: {
       isCleared: false,
@@ -85,7 +89,11 @@ function createInitialState() {
       category: primary.category,
       priority: primary.priority,
       noticeDate: primary.noticeDate,
+      mediaType: 'image',
       posterUrl: '/assets/sample-expo-poster.jpg',
+      videoUrl: null,
+      audioUrl: null,
+      mediaMuted: false,
       updatedAt: now,
       updatedBy: 'system',
     },

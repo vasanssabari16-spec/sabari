@@ -4,25 +4,98 @@
   let lastTickerText = '';
   let ws = null;
   let idleTimer = null;
+  let userSoundPref = 'auto'; // 'auto' | 'on' | 'muted'
+  let currentDisplay = null;
 
   function init() {
     startClock();
     setupFullscreen();
+    setupSoundToggle();
     setupIdleCursorHide();
-    setupImageFallbacks();
+    setupMediaFallbacks();
     fetchBootstrap();
     connectWebSocket();
     setInterval(fetchBootstrap, 30000);
   }
 
-  function setupImageFallbacks() {
+  function setupMediaFallbacks() {
     $('tvLogo').addEventListener('error', () => {
       $('tvLogo').src = '/assets/college-logo.svg';
     });
     $('tvPosterImg').addEventListener('error', () => {
       $('tvPosterWrap').classList.add('hidden');
-      $('tvNoticeBody').classList.remove('with-poster', 'poster-only');
+      if (!currentDisplay?.videoUrl) {
+        $('tvNoticeBody').classList.remove('with-poster', 'poster-only', 'with-media', 'media-only');
+      }
     });
+    $('tvVideoPlayer').addEventListener('error', () => {
+      if ($('tvVideoPlayer').getAttribute('src')) {
+        $('tvVideoWrap').classList.add('hidden');
+      }
+    });
+
+    const audioEl = $('tvAudioPlayer');
+    const syncEq = (isPlaying) => {
+      $('tvAudioEqHero').classList.toggle('playing', isPlaying);
+      $('tvAudioEqBar').classList.toggle('playing', isPlaying);
+      $('tvAudioStatusText').textContent = isPlaying
+        ? 'Audio Broadcast Playing'
+        : 'Audio Ready (Press Play or Enable Sound)';
+    };
+    audioEl.addEventListener('play', () => syncEq(true));
+    audioEl.addEventListener('pause', () => syncEq(false));
+    audioEl.addEventListener('ended', () => syncEq(false));
+  }
+
+  function setupSoundToggle() {
+    const btn = $('tvSoundToggleBtn');
+    const updateBtnLabel = (needsClick = false) => {
+      btn.classList.toggle('needs-click', needsClick);
+      if (needsClick) {
+        btn.textContent = 'Tap to Enable Sound';
+      } else if (userSoundPref === 'muted') {
+        btn.textContent = 'Sound: Muted';
+      } else if (userSoundPref === 'on') {
+        btn.textContent = 'Sound: On';
+      } else {
+        btn.textContent = 'Sound: Auto';
+      }
+    };
+
+    btn.addEventListener('click', async () => {
+      const videoEl = $('tvVideoPlayer');
+      const audioEl = $('tvAudioPlayer');
+      const wasMutedOrPrompt =
+        userSoundPref === 'muted' || btn.classList.contains('needs-click');
+
+      if (wasMutedOrPrompt) {
+        userSoundPref = 'on';
+        videoEl.muted = Boolean(currentDisplay?.mediaMuted);
+        audioEl.muted = false;
+        if (currentDisplay?.videoUrl && !$('tvVideoWrap').classList.contains('hidden')) {
+          try {
+            await videoEl.play();
+          } catch {
+            // ignore playback rejection
+          }
+        }
+        if (currentDisplay?.audioUrl && !$('tvAudioBar').classList.contains('hidden')) {
+          try {
+            await audioEl.play();
+          } catch {
+            // ignore playback rejection
+          }
+        }
+        updateBtnLabel(false);
+      } else {
+        userSoundPref = 'muted';
+        videoEl.muted = true;
+        audioEl.muted = true;
+        updateBtnLabel(false);
+      }
+    });
+
+    updateBtnLabel(false);
   }
 
   function startClock() {
@@ -127,22 +200,82 @@
     document.documentElement.style.setProperty('--ticker-speed', `${speed}s`);
   }
 
+  function stopAndResetMedia() {
+    const videoEl = $('tvVideoPlayer');
+    const audioEl = $('tvAudioPlayer');
+    videoEl.pause();
+    videoEl.removeAttribute('src');
+    videoEl.load();
+    audioEl.pause();
+    audioEl.removeAttribute('src');
+    audioEl.load();
+    $('tvVideoWrap').classList.add('hidden');
+    $('tvPosterWrap').classList.add('hidden');
+    $('tvAudioHero').classList.add('hidden');
+    $('tvAudioBar').classList.add('hidden');
+    $('tvAudioEqHero').classList.remove('playing');
+    $('tvAudioEqBar').classList.remove('playing');
+  }
+
+  async function tryPlayElement(el, preferMuted) {
+    el.muted = Boolean(preferMuted);
+    try {
+      await el.play();
+      if (!preferMuted) {
+        $('tvSoundToggleBtn').classList.remove('needs-click');
+        $('tvSoundToggleBtn').textContent = userSoundPref === 'on' ? 'Sound: On' : 'Sound: Auto';
+      }
+      return true;
+    } catch {
+      if (!preferMuted) {
+        el.muted = true;
+        try {
+          await el.play();
+        } catch {
+          // ignore if completely blocked
+        }
+        $('tvSoundToggleBtn').classList.add('needs-click');
+        $('tvSoundToggleBtn').textContent = 'Tap to Enable Sound';
+      }
+      return false;
+    }
+  }
+
   function renderActiveNotice(display) {
+    currentDisplay = display;
     const stage = $('tvNoticeStage');
     const bodyEl = $('tvNoticeBody');
     const textWrap = $('tvNoticeTextWrap');
     const posterWrap = $('tvPosterWrap');
     const posterImg = $('tvPosterImg');
+    const videoWrap = $('tvVideoWrap');
+    const videoEl = $('tvVideoPlayer');
+    const audioHero = $('tvAudioHero');
+    const audioBar = $('tvAudioBar');
+    const audioEl = $('tvAudioPlayer');
 
-    const renderKey = `${display.activeNoticeId}-${display.updatedAt}-${display.isCleared}-${display.posterUrl || ''}`;
+    const renderKey = [
+      display.activeNoticeId,
+      display.updatedAt,
+      display.isCleared,
+      display.mediaType || '',
+      display.posterUrl || '',
+      display.videoUrl || '',
+      display.audioUrl || '',
+      Boolean(display.mediaMuted),
+    ].join('|');
+
     const changed = lastRenderKey && lastRenderKey !== renderKey;
+    if (lastRenderKey === renderKey) {
+      return;
+    }
     lastRenderKey = renderKey;
 
     if (display.isCleared) {
       stage.classList.add('standby');
-      bodyEl.classList.remove('with-poster', 'poster-only');
+      bodyEl.classList.remove('with-poster', 'poster-only', 'with-media', 'media-only');
       textWrap.classList.remove('hidden');
-      posterWrap.classList.add('hidden');
+      stopAndResetMedia();
       posterImg.src = '';
 
       $('tvCategoryBadge').textContent = 'DISPLAY CLEARED';
@@ -160,8 +293,15 @@
         announcement: 'COLLEGE ANNOUNCEMENT',
         event: 'CAMPUS EVENT',
       };
-      $('tvCategoryBadge').textContent =
-        catLabels[display.category] || String(display.category || 'NOTICE').toUpperCase();
+      const baseCat = catLabels[display.category] || String(display.category || 'NOTICE').toUpperCase();
+      const mediaTag = display.videoUrl
+        ? ' • VIDEO'
+        : display.audioUrl
+        ? ' • AUDIO'
+        : display.posterUrl
+        ? ' • POSTER'
+        : '';
+      $('tvCategoryBadge').textContent = `${baseCat}${mediaTag}`;
 
       const prioBadge = $('tvPriorityBadge');
       if (display.priority === 'urgent' || display.priority === 'important') {
@@ -177,23 +317,85 @@
       $('tvNoticeDescription').textContent = desc;
       $('tvUpdatedMeta').textContent = `Last updated at ${formatTime(display.updatedAt)}`;
 
-      if (display.posterUrl) {
+      // Reset layout classes first
+      bodyEl.classList.remove('with-poster', 'poster-only', 'with-media', 'media-only');
+
+      const hasVideo = Boolean(display.videoUrl);
+      const hasPoster = !hasVideo && Boolean(display.posterUrl);
+      const hasAudio = Boolean(display.audioUrl);
+
+      if (hasVideo) {
+        posterImg.src = '';
+        posterWrap.classList.add('hidden');
+        audioHero.classList.add('hidden');
+        videoWrap.classList.remove('hidden');
+
+        if (videoEl.getAttribute('src') !== display.videoUrl) {
+          videoEl.setAttribute('src', display.videoUrl);
+          videoEl.load();
+        }
+        const shouldMuteVideo = userSoundPref === 'muted' || Boolean(display.mediaMuted);
+        tryPlayElement(videoEl, shouldMuteVideo);
+
+        if (desc) {
+          textWrap.classList.remove('hidden');
+          bodyEl.classList.add('with-media');
+        } else {
+          textWrap.classList.add('hidden');
+          bodyEl.classList.add('media-only');
+        }
+      } else if (hasPoster) {
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        videoWrap.classList.add('hidden');
+        audioHero.classList.add('hidden');
+
         posterImg.src = display.posterUrl;
         posterWrap.classList.remove('hidden');
         if (desc) {
           textWrap.classList.remove('hidden');
-          bodyEl.classList.add('with-poster');
-          bodyEl.classList.remove('poster-only');
+          bodyEl.classList.add('with-poster', 'with-media');
         } else {
           textWrap.classList.add('hidden');
-          bodyEl.classList.remove('with-poster');
-          bodyEl.classList.add('poster-only');
+          bodyEl.classList.add('poster-only', 'media-only');
         }
-      } else {
+      } else if (hasAudio) {
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        videoWrap.classList.add('hidden');
         posterImg.src = '';
         posterWrap.classList.add('hidden');
+
+        audioHero.classList.remove('hidden');
+        if (desc) {
+          textWrap.classList.remove('hidden');
+          bodyEl.classList.add('with-media');
+        } else {
+          textWrap.classList.add('hidden');
+          bodyEl.classList.add('media-only');
+        }
+      } else {
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        videoWrap.classList.add('hidden');
+        posterImg.src = '';
+        posterWrap.classList.add('hidden');
+        audioHero.classList.add('hidden');
         textWrap.classList.remove('hidden');
-        bodyEl.classList.remove('with-poster', 'poster-only');
+      }
+
+      if (hasAudio) {
+        audioBar.classList.remove('hidden');
+        if (audioEl.getAttribute('src') !== display.audioUrl) {
+          audioEl.setAttribute('src', display.audioUrl);
+          audioEl.load();
+        }
+        tryPlayElement(audioEl, userSoundPref === 'muted');
+      } else {
+        audioEl.pause();
+        audioEl.removeAttribute('src');
+        audioEl.load();
+        audioBar.classList.add('hidden');
       }
     }
 

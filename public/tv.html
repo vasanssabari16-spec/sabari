@@ -30,6 +30,9 @@
       </div>
 
       <div class="tv-header-right">
+        <button id="tvSoundToggleBtn" class="tv-fs-btn tv-sound-btn" title="Toggle TV Audio Output">
+          Sound: Auto
+        </button>
         <button id="fullscreenBtn" class="tv-fs-btn" title="Toggle Fullscreen">
           Fullscreen
         </button>
@@ -63,6 +66,27 @@
           <div class="tv-poster-wrap hidden" id="tvPosterWrap">
             <img id="tvPosterImg" src="" alt="Notice Poster" />
           </div>
+          <div class="tv-video-wrap hidden" id="tvVideoWrap">
+            <video id="tvVideoPlayer" autoplay loop playsinline preload="auto"></video>
+          </div>
+          <div class="tv-audio-hero hidden" id="tvAudioHero">
+            <div class="audio-hero-ring">
+              <div class="eq-bars" id="tvAudioEqHero" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <p class="audio-hero-label">Audio Announcement Playing on Campus Speakers</p>
+          </div>
+        </div>
+
+        <div class="tv-audio-bar hidden" id="tvAudioBar">
+          <div class="tv-audio-meta">
+            <div class="eq-bars compact" id="tvAudioEqBar" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <span id="tvAudioStatusText">Audio Broadcast</span>
+          </div>
+          <audio id="tvAudioPlayer" controls autoplay loop preload="auto"></audio>
         </div>
 
         <div class="tv-stage-footer">

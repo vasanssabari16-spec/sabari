@@ -1,5 +1,23 @@
 const express = require('express');
 
+function buildEsp32NoticePayload(notice) {
+  return {
+    noticeId: notice.id,
+    title: notice.title,
+    description: notice.description,
+    category: notice.category,
+    priority: notice.priority,
+    mediaType: notice.mediaType || 'text',
+    hasPoster: Boolean(notice.posterUrl),
+    hasVideo: Boolean(notice.videoUrl),
+    hasAudio: Boolean(notice.audioUrl),
+    posterUrl: notice.posterUrl || null,
+    videoUrl: notice.videoUrl || null,
+    audioUrl: notice.audioUrl || null,
+    mediaMuted: Boolean(notice.mediaMuted),
+  };
+}
+
 function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
   const router = express.Router();
 
@@ -25,7 +43,11 @@ function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
         category,
         priority,
         noticeDate,
+        mediaType,
         posterUrl = null,
+        videoUrl = null,
+        audioUrl = null,
+        mediaMuted = false,
         publishNow = true,
         isAnnouncement,
       } = req.body || {};
@@ -33,26 +55,37 @@ function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
       if (!title || !String(title).trim()) {
         return res.status(400).json({ ok: false, error: 'Notice title is required.' });
       }
-      if ((!description || !String(description).trim()) && (!posterUrl || !String(posterUrl).trim())) {
+      const hasMediaOrDesc =
+        (description && String(description).trim()) ||
+        (posterUrl && String(posterUrl).trim()) ||
+        (videoUrl && String(videoUrl).trim()) ||
+        (audioUrl && String(audioUrl).trim());
+      if (!hasMediaOrDesc) {
         return res.status(400).json({
           ok: false,
-          error: 'Provide either a notice description or a poster image.',
+          error: 'Provide a notice description, poster image, video, or audio file.',
         });
       }
 
       const notice = await storage.createNotice(
-        { title, description, category, priority, noticeDate, posterUrl, isAnnouncement },
+        {
+          title,
+          description,
+          category,
+          priority,
+          noticeDate,
+          mediaType,
+          posterUrl,
+          videoUrl,
+          audioUrl,
+          mediaMuted,
+          isAnnouncement,
+        },
         { publishNow: Boolean(publishNow), updatedBy: 'admin' }
       );
 
       if (publishNow) {
-        const cmd = await storage.enqueueEsp32Command('SHOW_NOTICE', {
-          noticeId: notice.id,
-          title: notice.title,
-          description: notice.description,
-          category: notice.category,
-          priority: notice.priority,
-        });
+        const cmd = await storage.enqueueEsp32Command('SHOW_NOTICE', buildEsp32NoticePayload(notice));
         realtime.broadcastToEsp32('COMMAND', cmd);
       }
 
@@ -67,8 +100,19 @@ function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
   router.put('/notices/:id', requireAdminAuth, async (req, res, next) => {
     try {
       const { id } = req.params;
-      const { title, description, category, priority, noticeDate, posterUrl, isAnnouncement } =
-        req.body || {};
+      const {
+        title,
+        description,
+        category,
+        priority,
+        noticeDate,
+        mediaType,
+        posterUrl,
+        videoUrl,
+        audioUrl,
+        mediaMuted,
+        isAnnouncement,
+      } = req.body || {};
 
       if (title !== undefined && !String(title).trim()) {
         return res.status(400).json({ ok: false, error: 'Notice title cannot be empty.' });
@@ -76,7 +120,19 @@ function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
 
       const updated = await storage.updateNotice(
         id,
-        { title, description, category, priority, noticeDate, posterUrl, isAnnouncement },
+        {
+          title,
+          description,
+          category,
+          priority,
+          noticeDate,
+          mediaType,
+          posterUrl,
+          videoUrl,
+          audioUrl,
+          mediaMuted,
+          isAnnouncement,
+        },
         'admin'
       );
 
@@ -86,13 +142,7 @@ function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
 
       const activeDisplay = await storage.getActiveDisplay();
       if (activeDisplay.activeNoticeId === id && !activeDisplay.isCleared) {
-        const cmd = await storage.enqueueEsp32Command('UPDATE_NOTICE', {
-          noticeId: updated.id,
-          title: updated.title,
-          description: updated.description,
-          category: updated.category,
-          priority: updated.priority,
-        });
+        const cmd = await storage.enqueueEsp32Command('UPDATE_NOTICE', buildEsp32NoticePayload(updated));
         realtime.broadcastToEsp32('COMMAND', cmd);
       }
 
@@ -111,13 +161,7 @@ function createNoticeRoutes({ storage, realtime, requireAdminAuth }) {
         return res.status(404).json({ ok: false, error: 'Notice not found.' });
       }
 
-      const cmd = await storage.enqueueEsp32Command('SHOW_NOTICE', {
-        noticeId: notice.id,
-        title: notice.title,
-        description: notice.description,
-        category: notice.category,
-        priority: notice.priority,
-      });
+      const cmd = await storage.enqueueEsp32Command('SHOW_NOTICE', buildEsp32NoticePayload(notice));
       realtime.broadcastToEsp32('COMMAND', cmd);
       await realtime.broadcastFullState();
 

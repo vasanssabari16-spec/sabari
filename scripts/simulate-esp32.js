@@ -36,7 +36,7 @@ async function sendHeartbeat() {
     }
 
     console.log(
-      `[ESP32-SIM] Heartbeat OK | Active Display: "${data.activeDisplay?.title}" | Pending commands: ${
+      `[ESP32-SIM] Heartbeat OK | Active Display [${data.activeDisplay?.mediaType || 'text'}]: "${data.activeDisplay?.title}" | Pending commands: ${
         data.pendingCommands?.length || 0
       }`
     );

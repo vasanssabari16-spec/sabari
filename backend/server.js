@@ -152,7 +152,10 @@ async function createApp(overrides = {}) {
       return res.status(400).json({ ok: false, error: 'Malformed JSON request body.' });
     }
     if (err.type === 'entity.too.large') {
-      return res.status(413).json({ ok: false, error: 'Uploaded payload is too large (max 8 MB).' });
+      return res.status(413).json({
+        ok: false,
+        error: 'Uploaded payload is too large (max 8 MB JSON or 50 MB media upload).',
+      });
     }
     console.error('[Server Error]', err);
     res.status(500).json({ ok: false, error: err.message || 'Internal server error' });

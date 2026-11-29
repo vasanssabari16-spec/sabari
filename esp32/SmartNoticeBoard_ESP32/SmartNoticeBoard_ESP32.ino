@@ -7,8 +7,10 @@
  * 2. Sends secure periodic heartbeats (X-Device-Token) with RSSI, IP, uptime, freeHeap.
  * 3. Receives & processes commands (SHOW_NOTICE, UPDATE_NOTICE, CLEAR_DISPLAY, PING).
  * 4. Sends command acknowledgements back to the Node.js backend.
- * 5. Mirrors active notice title/status over Serial (115200 baud) for debugging
- *    or optional local UART/display bridge, while the HDMI multimedia board runs /tv.
+ * 5. Mirrors active notice title/status over Serial (115200 baud) AND forwards
+ *    structured JSON frames (including mediaType, videoUrl, audioUrl, posterUrl)
+ *    over UART2 (TX2 GPIO17 -> Multimedia RX, RX2 GPIO16 <- Multimedia TX), while
+ *    the HDMI multimedia board also runs /tv directly.
  *
  * Note: Intentionally excludes temperature, MQ-2, and PIR sensors.
  */
@@ -89,6 +91,23 @@ void sendCommandAck(const String& commandId, const String& ackMessage) {
   http.end();
 }
 
+void forwardToMultimediaBoard(const String& command, JsonObject payload) {
+  StaticJsonDocument<512> uartDoc;
+  uartDoc["cmd"] = command;
+  if (!payload.isNull()) {
+    uartDoc["noticeId"] = payload["noticeId"] | "";
+    uartDoc["title"] = payload["title"] | "";
+    uartDoc["category"] = payload["category"] | "general";
+    uartDoc["mediaType"] = payload["mediaType"] | "text";
+    uartDoc["posterUrl"] = payload["posterUrl"] | "";
+    uartDoc["videoUrl"] = payload["videoUrl"] | "";
+    uartDoc["audioUrl"] = payload["audioUrl"] | "";
+    uartDoc["mediaMuted"] = payload["mediaMuted"] | false;
+  }
+  serializeJson(uartDoc, Serial2);
+  Serial2.println();
+}
+
 void processCommand(JsonObject cmd) {
   String id = cmd["id"] | "";
   String command = cmd["command"] | "";
@@ -99,13 +118,16 @@ void processCommand(JsonObject cmd) {
   if (command == "SHOW_NOTICE" || command == "UPDATE_NOTICE") {
     String title = payload["title"] | "Untitled Notice";
     String category = payload["category"] | "general";
+    String mediaType = payload["mediaType"] | "text";
     displayClearedState = false;
     lastDisplayedNoticeId = payload["noticeId"] | "";
 
     Serial.println("========================================");
-    Serial.printf(" ACTIVE NOTICE [%s]\n", category.c_str());
+    Serial.printf(" ACTIVE NOTICE [%s | %s]\n", category.c_str(), mediaType.c_str());
     Serial.printf(" Title: %s\n", title.c_str());
     Serial.println("========================================");
+
+    forwardToMultimediaBoard(command, payload);
 
     // Signal new notice with LED blink & short double beep
     digitalWrite(STATUS_LED_PIN, LOW);
@@ -113,10 +135,11 @@ void processCommand(JsonObject cmd) {
     digitalWrite(STATUS_LED_PIN, HIGH);
     beepAlert(2);
 
-    sendCommandAck(id, "Displayed notice: " + title);
+    sendCommandAck(id, "Displayed " + mediaType + " notice: " + title);
   } else if (command == "CLEAR_DISPLAY") {
     displayClearedState = true;
     Serial.println("[DISPLAY] Cleared by Admin / AI Voice Assistant.");
+    forwardToMultimediaBoard("CLEAR_DISPLAY", payload);
     beepAlert(1);
     sendCommandAck(id, "Display cleared on ESP32");
   } else if (command == "PING") {
@@ -153,7 +176,7 @@ void sendHeartbeatAndPoll() {
   int httpCode = http.POST(requestBody);
   if (httpCode == 200) {
     String response = http.getString();
-    StaticJsonDocument<2048> inDoc;
+    StaticJsonDocument<4096> inDoc;
     DeserializationError err = deserializeJson(inDoc, response);
     if (!err) {
       JsonArray pending = inDoc["pendingCommands"].as<JsonArray>();
@@ -186,6 +209,7 @@ void sendHeartbeatAndPoll() {
 
 void setup() {
   Serial.begin(115200);
+  Serial2.begin(MM_UART_BAUD, SERIAL_8N1, MM_UART_RX_PIN, MM_UART_TX_PIN);
   delay(300);
 
   pinMode(STATUS_LED_PIN, OUTPUT);

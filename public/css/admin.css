@@ -545,13 +545,28 @@ h1, h2, h3, h4, .stat-value {
   flex: 1;
 }
 
-.tv-mini-poster {
+.tv-mini-poster,
+.tv-mini-video {
   width: 96px;
   height: 72px;
   border-radius: 8px;
   object-fit: cover;
   border: 1px solid rgba(255, 255, 255, 0.28);
   flex-shrink: 0;
+  background: #06142e;
+}
+
+.tv-mini-audio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.22);
+  color: #e0f2fe;
 }
 
 .tv-mini-content h4 {
@@ -728,11 +743,27 @@ h1, h2, h3, h4, .stat-value {
   border: 1px solid var(--border);
 }
 
+.poster-preview-wrap.media-preview-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
 .poster-preview-wrap img {
   max-height: 86px;
   max-width: 180px;
   border-radius: 8px;
   object-fit: cover;
+}
+
+.admin-media-video {
+  width: 100%;
+  max-height: 200px;
+  border-radius: 10px;
+  background: #06142e;
+}
+
+.admin-media-audio {
+  width: 100%;
 }
 
 .history-poster-thumb {
@@ -743,6 +774,23 @@ h1, h2, h3, h4, .stat-value {
   border-radius: 10px;
   border: 1px solid var(--border);
   object-fit: cover;
+}
+
+.history-media-video {
+  display: block;
+  width: 100%;
+  max-height: 160px;
+  margin-top: 8px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: #06142e;
+}
+
+.history-media-audio {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  margin-bottom: 10px;
 }
 
 .field input[type='text'],
@@ -817,6 +865,7 @@ h1, h2, h3, h4, .stat-value {
   margin-bottom: 18px;
 }
 
+.field label.switch-label,
 .switch-label {
   display: inline-flex;
   align-items: center;
@@ -825,6 +874,7 @@ h1, h2, h3, h4, .stat-value {
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--navy);
+  margin-bottom: 0;
 }
 
 .switch-label input {
@@ -832,6 +882,7 @@ h1, h2, h3, h4, .stat-value {
 }
 
 .switch-track {
+  display: inline-block;
   width: 40px;
   height: 22px;
   border-radius: 999px;
@@ -1152,6 +1203,12 @@ h1, h2, h3, h4, .stat-value {
   border-radius: 10px;
   font-size: 0.84rem;
   color: var(--navy);
+  overflow-wrap: anywhere;
+}
+
+.info-callout code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .settings-card {
@@ -1315,7 +1372,9 @@ h1, h2, h3, h4, .stat-value {
   .esp-telemetry-grid {
     grid-template-columns: 1fr;
   }
-  .voice-input-row {
+  .voice-input-row,
+  .poster-inputs {
     flex-direction: column;
+    align-items: stretch;
   }
 }

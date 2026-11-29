@@ -93,6 +93,10 @@ class AIService {
       title: n.title,
       category: n.category,
       priority: n.priority,
+      mediaType: n.mediaType || (n.videoUrl ? 'video' : n.posterUrl ? 'image' : n.audioUrl ? 'audio' : 'text'),
+      hasPoster: Boolean(n.posterUrl),
+      hasVideo: Boolean(n.videoUrl),
+      hasAudio: Boolean(n.audioUrl),
       status: n.status,
       noticeDate: n.noticeDate,
     }));
@@ -102,8 +106,8 @@ Available notices JSON: ${JSON.stringify(noticeSummaries)}
 Current active display: ${JSON.stringify(context.activeDisplay || {})}
 
 Classify the user's voice command into strictly valid JSON (no markdown fences) with these keys:
-- "intent": one of ["SHOW_TODAY_NOTICE", "SHOW_EXAM_TIMETABLE", "SHOW_ANNOUNCEMENTS", "CHANGE_NOTICE", "CREATE_NOTICE", "DELETE_NOTICE", "CLEAR_DISPLAY", "CHECK_STATUS", "UNKNOWN"]
-- "targetNoticeId": string or null (pick the matching notice ID from Available notices when showing/deleting an existing notice)
+- "intent": one of ["SHOW_TODAY_NOTICE", "SHOW_EXAM_TIMETABLE", "SHOW_ANNOUNCEMENTS", "PLAY_VIDEO", "PLAY_AUDIO", "CHANGE_NOTICE", "CREATE_NOTICE", "DELETE_NOTICE", "CLEAR_DISPLAY", "CHECK_STATUS", "UNKNOWN"]
+- "targetNoticeId": string or null (pick the matching notice ID from Available notices when showing/playing/deleting an existing notice)
 - "newTitle": string or null (when user dictates a new/changed notice)
 - "newDescription": string or null (when user dictates notice details)
 - "category": one of ["general", "exam", "announcement", "event"]
@@ -115,6 +119,8 @@ Rules:
 - "Show today's college notice" -> SHOW_TODAY_NOTICE
 - "Display examination timetable" -> SHOW_EXAM_TIMETABLE
 - "Show college announcements" -> SHOW_ANNOUNCEMENTS
+- "Play video" / "Play campus video" -> PLAY_VIDEO (pick a notice with hasVideo=true)
+- "Play audio" / "Play audio announcement" -> PLAY_AUDIO (pick a notice with hasAudio=true)
 - "Clear the display" -> CLEAR_DISPLAY
 - "Change the notice" without new text -> CHANGE_NOTICE with newTitle=null
 - "Change the notice to <text>" or "Publish/Send notice <text>" -> CREATE_NOTICE (or CHANGE_NOTICE) with newTitle & newDescription
@@ -191,6 +197,8 @@ Rules:
       'SHOW_TODAY_NOTICE',
       'SHOW_EXAM_TIMETABLE',
       'SHOW_ANNOUNCEMENTS',
+      'PLAY_VIDEO',
+      'PLAY_AUDIO',
       'CHANGE_NOTICE',
       'CREATE_NOTICE',
       'DELETE_NOTICE',
@@ -285,7 +293,41 @@ Rules:
       };
     }
 
-    // 4. Examination timetable
+    // 4. Play Video notice
+    if (/\b(video|clip|reel|movie)\b/.test(lower) && /\b(play|show|start|open|display)\b/.test(lower)) {
+      const videoNotice = notices.find((n) => Boolean(n.videoUrl));
+      return {
+        intent: 'PLAY_VIDEO',
+        targetNoticeId: videoNotice ? videoNotice.id : null,
+        newTitle: null,
+        newDescription: null,
+        category: videoNotice?.category || 'event',
+        priority: videoNotice?.priority || 'normal',
+        requiresConfirmation: false,
+        assistantReply: videoNotice
+          ? `Playing video notice "${videoNotice.title}" on the 32-inch TV.`
+          : 'No video notice found yet. Upload a video in Manage Notices first.',
+      };
+    }
+
+    // 5. Play Audio notice
+    if (/\b(audio|sound|song|track|speech|recording)\b/.test(lower) && /\b(play|start|broadcast|announce)\b/.test(lower)) {
+      const audioNotice = notices.find((n) => Boolean(n.audioUrl));
+      return {
+        intent: 'PLAY_AUDIO',
+        targetNoticeId: audioNotice ? audioNotice.id : null,
+        newTitle: null,
+        newDescription: null,
+        category: audioNotice?.category || 'announcement',
+        priority: audioNotice?.priority || 'important',
+        requiresConfirmation: false,
+        assistantReply: audioNotice
+          ? `Playing audio announcement "${audioNotice.title}" on the TV board.`
+          : 'No audio notice found yet. Upload an audio track in Manage Notices first.',
+      };
+    }
+
+    // 6. Examination timetable
     if (/\b(exam|examination|timetable|time table|schedule)\b/.test(lower)) {
       const examNotice =
         notices.find((n) => n.category === 'exam') ||

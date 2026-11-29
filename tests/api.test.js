@@ -399,10 +399,15 @@ describe('Smart Digital Notice Board Integration Tests', () => {
         title: 'XSS Check',
         description: 'Testing sanitization',
         posterUrl: 'javascript:alert(1)',
+        videoUrl: 'javascript:alert(2)',
+        audioUrl: 'javascript:alert(3)',
         publishNow: false,
       }),
     });
-    assert.equal((await xssRes.json()).notice.posterUrl, null);
+    const xssBody = await xssRes.json();
+    assert.equal(xssBody.notice.posterUrl, null);
+    assert.equal(xssBody.notice.videoUrl, null);
+    assert.equal(xssBody.notice.audioUrl, null);
 
     // 404 & 400 JSON errors
     assert.equal((await fetch(`${baseUrl}/api/does-not-exist`)).status, 404);
@@ -415,6 +420,113 @@ describe('Smart Digital Notice Board Integration Tests', () => {
       body: '{"broken',
     });
     assert.equal(badJson.status, 400);
+  });
+
+  it('supports raw video & audio uploads, multimedia notices, AI voice triggers, and disk cleanup', async () => {
+    const fakeMp4 = Buffer.from('00000018667479706d703432', 'hex');
+    const vidUpRes = await fetch(`${baseUrl}/api/uploads/media`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'video/mp4',
+        'X-Admin-Token': adminToken,
+      },
+      body: fakeMp4,
+    });
+    assert.equal(vidUpRes.status, 201);
+    const vidUp = await vidUpRes.json();
+    assert.equal(vidUp.kind, 'video');
+    assert.match(vidUp.url, /^\/uploads\/media-vid-.*\.mp4$/);
+    const vidPath = path.resolve(__dirname, '../public', vidUp.url.replace(/^\//, ''));
+    assert.equal(fs.existsSync(vidPath), true);
+
+    const fakeWav = Buffer.from('524946462400000057415645', 'hex');
+    const audUpRes = await fetch(`${baseUrl}/api/uploads/media`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'audio/wav',
+        'X-Admin-Token': adminToken,
+      },
+      body: fakeWav,
+    });
+    assert.equal(audUpRes.status, 201);
+    const audUp = await audUpRes.json();
+    assert.equal(audUp.kind, 'audio');
+    assert.match(audUp.url, /^\/uploads\/media-aud-.*\.wav$/);
+    const audPath = path.resolve(__dirname, '../public', audUp.url.replace(/^\//, ''));
+    assert.equal(fs.existsSync(audPath), true);
+
+    // Video-only notice (no description required)
+    const vidNoticeRes = await fetch(`${baseUrl}/api/notices`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Token': adminToken,
+      },
+      body: JSON.stringify({
+        title: 'Annual Tech Expo Promo Video',
+        mediaType: 'video',
+        videoUrl: vidUp.url,
+        category: 'event',
+        publishNow: false,
+      }),
+    });
+    assert.equal(vidNoticeRes.status, 201);
+    const vidNotice = (await vidNoticeRes.json()).notice;
+    assert.equal(vidNotice.mediaType, 'video');
+    assert.equal(vidNotice.videoUrl, vidUp.url);
+
+    // Audio-only notice
+    const audNoticeRes = await fetch(`${baseUrl}/api/notices`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Token': adminToken,
+      },
+      body: JSON.stringify({
+        title: 'Morning Bell & Principal Audio Message',
+        mediaType: 'audio',
+        audioUrl: audUp.url,
+        category: 'announcement',
+        publishNow: false,
+      }),
+    });
+    assert.equal(audNoticeRes.status, 201);
+    const audNotice = (await audNoticeRes.json()).notice;
+    assert.equal(audNotice.mediaType, 'audio');
+    assert.equal(audNotice.audioUrl, audUp.url);
+
+    // AI voice commands: Play video & Play audio
+    const playVidVoice = await fetch(`${baseUrl}/api/ai/command`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
+      body: JSON.stringify({ transcript: 'Play campus video.' }),
+    }).then((r) => r.json());
+    assert.equal(playVidVoice.intent, 'PLAY_VIDEO');
+    assert.equal(playVidVoice.executedAction.notice.id, vidNotice.id);
+
+    const playAudVoice = await fetch(`${baseUrl}/api/ai/command`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
+      body: JSON.stringify({ transcript: 'Play audio announcement.' }),
+    }).then((r) => r.json());
+    assert.equal(playAudVoice.intent, 'PLAY_AUDIO');
+    assert.equal(playAudVoice.executedAction.notice.id, audNotice.id);
+
+    // Verify public TV state reflects videoUrl/audioUrl & ESP32 command has mediaType
+    const tvState = await fetch(`${baseUrl}/api/tv/state`).then((r) => r.json());
+    assert.equal(tvState.activeDisplay.audioUrl, audUp.url);
+
+    // Delete both notices -> verify orphaned media files on disk are cleaned up
+    await fetch(`${baseUrl}/api/notices/${vidNotice.id}`, {
+      method: 'DELETE',
+      headers: { 'X-Admin-Token': adminToken },
+    });
+    await fetch(`${baseUrl}/api/notices/${audNotice.id}`, {
+      method: 'DELETE',
+      headers: { 'X-Admin-Token': adminToken },
+    });
+    assert.equal(fs.existsSync(vidPath), false);
+    assert.equal(fs.existsSync(audPath), false);
   });
 });
 

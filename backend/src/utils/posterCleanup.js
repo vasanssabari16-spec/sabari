@@ -4,19 +4,23 @@ const path = require('path');
 const UPLOADS_DIR = path.resolve(__dirname, '../../../public/uploads');
 
 /**
- * Safely delete an unused local uploaded poster file from public/uploads/
+ * Safely delete an unused local uploaded media file from public/uploads/
  * if no remaining notices reference it.
  */
-function cleanupUnusedLocalPoster(posterUrl, remainingNotices = []) {
-  if (!posterUrl || typeof posterUrl !== 'string') return false;
-  if (!posterUrl.startsWith('/uploads/poster-')) return false;
+function cleanupUnusedLocalPoster(mediaUrl, remainingNotices = []) {
+  if (!mediaUrl || typeof mediaUrl !== 'string') return false;
+  if (!mediaUrl.startsWith('/uploads/poster-') && !mediaUrl.startsWith('/uploads/media-')) {
+    return false;
+  }
 
   const stillReferenced = remainingNotices.some(
-    (n) => n && n.posterUrl === posterUrl
+    (n) =>
+      n &&
+      (n.posterUrl === mediaUrl || n.videoUrl === mediaUrl || n.audioUrl === mediaUrl)
   );
   if (stillReferenced) return false;
 
-  const filename = path.basename(posterUrl);
+  const filename = path.basename(mediaUrl);
   const fullPath = path.resolve(UPLOADS_DIR, filename);
   if (!fullPath.startsWith(UPLOADS_DIR + path.sep)) {
     return false;
@@ -33,4 +37,15 @@ function cleanupUnusedLocalPoster(posterUrl, remainingNotices = []) {
   return false;
 }
 
-module.exports = { cleanupUnusedLocalPoster };
+function cleanupUnusedLocalMedia(notice, remainingNotices = []) {
+  if (!notice) return false;
+  let cleaned = false;
+  for (const field of ['posterUrl', 'videoUrl', 'audioUrl']) {
+    if (notice[field] && cleanupUnusedLocalPoster(notice[field], remainingNotices)) {
+      cleaned = true;
+    }
+  }
+  return cleaned;
+}
+
+module.exports = { cleanupUnusedLocalPoster, cleanupUnusedLocalMedia };

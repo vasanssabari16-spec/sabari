@@ -2,8 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { createInitialState } = require('../../data/seed');
-const { sanitizeImageUrl, clampNumber } = require('../utils/validators');
-const { cleanupUnusedLocalPoster } = require('../utils/posterCleanup');
+const { sanitizeImageUrl, sanitizeMediaUrl, normalizeMediaType, clampNumber } = require('../utils/validators');
+const { cleanupUnusedLocalPoster, cleanupUnusedLocalMedia } = require('../utils/posterCleanup');
 
 /**
  * Unified storage service supporting both:
@@ -259,6 +259,10 @@ class StorageService {
   async createNotice(input, options = { publishNow: true, updatedBy: 'admin' }) {
     const now = new Date().toISOString();
     const id = `notice-${crypto.randomUUID().slice(0, 8)}`;
+    const posterUrl = sanitizeImageUrl(input.posterUrl);
+    const videoUrl = sanitizeMediaUrl(input.videoUrl, 'video');
+    const audioUrl = sanitizeMediaUrl(input.audioUrl, 'audio');
+    const mediaType = normalizeMediaType(input.mediaType, { posterUrl, videoUrl, audioUrl });
     const notice = {
       id,
       title: String(input.title || '').trim(),
@@ -266,7 +270,11 @@ class StorageService {
       category: input.category || 'general',
       priority: input.priority || 'normal',
       noticeDate: input.noticeDate || now.slice(0, 10),
-      posterUrl: sanitizeImageUrl(input.posterUrl),
+      mediaType,
+      posterUrl,
+      videoUrl,
+      audioUrl,
+      mediaMuted: Boolean(input.mediaMuted),
       status: options.publishNow ? 'active' : 'history',
       isAnnouncement: Boolean(
         input.isAnnouncement ||
@@ -313,7 +321,11 @@ class StorageService {
         category: notice.category,
         priority: notice.priority,
         noticeDate: notice.noticeDate,
+        mediaType: notice.mediaType,
         posterUrl: notice.posterUrl || null,
+        videoUrl: notice.videoUrl || null,
+        audioUrl: notice.audioUrl || null,
+        mediaMuted: Boolean(notice.mediaMuted),
         updatedAt: now,
         updatedBy: options.updatedBy || 'admin',
       };
@@ -324,6 +336,7 @@ class StorageService {
   }
 
   async _setDisplayFromNotice(notice, updatedBy = 'admin') {
+    const mediaType = normalizeMediaType(notice.mediaType, notice);
     const display = {
       isCleared: false,
       activeNoticeId: notice.id,
@@ -332,7 +345,11 @@ class StorageService {
       category: notice.category,
       priority: notice.priority,
       noticeDate: notice.noticeDate,
+      mediaType,
       posterUrl: notice.posterUrl || null,
+      videoUrl: notice.videoUrl || null,
+      audioUrl: notice.audioUrl || null,
+      mediaMuted: Boolean(notice.mediaMuted),
       updatedAt: new Date().toISOString(),
       updatedBy,
     };
@@ -352,6 +369,23 @@ class StorageService {
     if (!existing) return null;
 
     const now = new Date().toISOString();
+    const posterUrl =
+      patch.posterUrl !== undefined
+        ? sanitizeImageUrl(patch.posterUrl)
+        : existing.posterUrl || null;
+    const videoUrl =
+      patch.videoUrl !== undefined
+        ? sanitizeMediaUrl(patch.videoUrl, 'video')
+        : existing.videoUrl || null;
+    const audioUrl =
+      patch.audioUrl !== undefined
+        ? sanitizeMediaUrl(patch.audioUrl, 'audio')
+        : existing.audioUrl || null;
+    const mediaType =
+      patch.mediaType !== undefined
+        ? normalizeMediaType(patch.mediaType, { posterUrl, videoUrl, audioUrl })
+        : normalizeMediaType(existing.mediaType, { posterUrl, videoUrl, audioUrl });
+
     const updated = {
       ...existing,
       title: patch.title !== undefined ? String(patch.title).trim() : existing.title,
@@ -362,15 +396,28 @@ class StorageService {
       category: patch.category !== undefined ? patch.category : existing.category,
       priority: patch.priority !== undefined ? patch.priority : existing.priority,
       noticeDate: patch.noticeDate !== undefined ? patch.noticeDate : existing.noticeDate,
-      posterUrl:
-        patch.posterUrl !== undefined
-          ? sanitizeImageUrl(patch.posterUrl)
-          : existing.posterUrl || null,
+      mediaType,
+      posterUrl,
+      videoUrl,
+      audioUrl,
+      mediaMuted:
+        patch.mediaMuted !== undefined
+          ? Boolean(patch.mediaMuted)
+          : Boolean(existing.mediaMuted),
       isAnnouncement:
         patch.isAnnouncement !== undefined
           ? Boolean(patch.isAnnouncement)
           : existing.isAnnouncement,
       updatedAt: now,
+    };
+
+    const staleMedia = {
+      posterUrl:
+        existing.posterUrl && existing.posterUrl !== updated.posterUrl ? existing.posterUrl : null,
+      videoUrl:
+        existing.videoUrl && existing.videoUrl !== updated.videoUrl ? existing.videoUrl : null,
+      audioUrl:
+        existing.audioUrl && existing.audioUrl !== updated.audioUrl ? existing.audioUrl : null,
     };
 
     if (this.mode === 'firebase') {
@@ -379,17 +426,17 @@ class StorageService {
       if (display.activeNoticeId === id && !display.isCleared) {
         await this._setDisplayFromNotice(updated, updatedBy);
       }
-      if (existing.posterUrl && existing.posterUrl !== updated.posterUrl) {
+      if (staleMedia.posterUrl || staleMedia.videoUrl || staleMedia.audioUrl) {
         const allNotices = await this.listNotices();
-        cleanupUnusedLocalPoster(existing.posterUrl, allNotices);
+        cleanupUnusedLocalMedia(staleMedia, allNotices);
       }
       return updated;
     }
 
     const idx = this.state.notices.findIndex((n) => n.id === id);
     this.state.notices[idx] = updated;
-    if (existing.posterUrl && existing.posterUrl !== updated.posterUrl) {
-      cleanupUnusedLocalPoster(existing.posterUrl, this.state.notices);
+    if (staleMedia.posterUrl || staleMedia.videoUrl || staleMedia.audioUrl) {
+      cleanupUnusedLocalMedia(staleMedia, this.state.notices);
     }
     if (this.state.activeDisplay.activeNoticeId === id && !this.state.activeDisplay.isCleared) {
       await this._setDisplayFromNotice(updated, updatedBy);
@@ -446,9 +493,9 @@ class StorageService {
 
     if (this.mode === 'firebase') {
       await this.firestore.collection('notices').doc(id).delete();
-      if (existing.posterUrl) {
+      if (existing.posterUrl || existing.videoUrl || existing.audioUrl) {
         const remaining = await this.listNotices();
-        cleanupUnusedLocalPoster(existing.posterUrl, remaining);
+        cleanupUnusedLocalMedia(existing, remaining);
       }
       if (wasActive) {
         await this.clearDisplay('system');
@@ -457,8 +504,8 @@ class StorageService {
     }
 
     this.state.notices = this.state.notices.filter((n) => n.id !== id);
-    if (existing.posterUrl) {
-      cleanupUnusedLocalPoster(existing.posterUrl, this.state.notices);
+    if (existing.posterUrl || existing.videoUrl || existing.audioUrl) {
+      cleanupUnusedLocalMedia(existing, this.state.notices);
     }
     if (wasActive) {
       await this.clearDisplay('system');
@@ -478,7 +525,11 @@ class StorageService {
       category: 'general',
       priority: 'normal',
       noticeDate: now.slice(0, 10),
+      mediaType: 'text',
       posterUrl: null,
+      videoUrl: null,
+      audioUrl: null,
+      mediaMuted: false,
       updatedAt: now,
       updatedBy,
     };

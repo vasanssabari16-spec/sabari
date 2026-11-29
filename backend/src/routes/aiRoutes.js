@@ -37,6 +37,8 @@ function createAiRoutes({ storage, aiService, realtime, requireAdminAuth }) {
         case 'SHOW_TODAY_NOTICE':
         case 'SHOW_EXAM_TIMETABLE':
         case 'SHOW_ANNOUNCEMENTS':
+        case 'PLAY_VIDEO':
+        case 'PLAY_AUDIO':
         case 'CHANGE_NOTICE': {
           const targetId = parsed.targetNoticeId;
           const targetNotice = targetId ? notices.find((n) => n.id === targetId) : null;
@@ -48,6 +50,14 @@ function createAiRoutes({ storage, aiService, realtime, requireAdminAuth }) {
               description: targetNotice.description,
               category: targetNotice.category,
               priority: targetNotice.priority,
+              mediaType: targetNotice.mediaType || 'text',
+              hasPoster: Boolean(targetNotice.posterUrl),
+              hasVideo: Boolean(targetNotice.videoUrl),
+              hasAudio: Boolean(targetNotice.audioUrl),
+              posterUrl: targetNotice.posterUrl || null,
+              videoUrl: targetNotice.videoUrl || null,
+              audioUrl: targetNotice.audioUrl || null,
+              mediaMuted: Boolean(targetNotice.mediaMuted),
             });
             realtime.broadcastToEsp32('COMMAND', cmd);
             await realtime.broadcastFullState();

@@ -18,7 +18,7 @@
 
   const TAB_META = {
     home: ['Command Center', 'Real-time overview for 32" HDMI Notice Board & Display Controller'],
-    notices: ['Notice Management', 'Create, edit, broadcast, or clear college notices and posters'],
+    notices: ['Notice Management', 'Create, edit, or broadcast text, image, video, and audio notices'],
     voice: ['AI Voice Assistant', 'Control the notice board hands-free with natural speech'],
     esp32: ['Display Controller', 'Monitor hardware connection and command acknowledgements'],
     settings: ['Branding & Ticker Setup', 'Customize college identity and scrolling TV bulletin'],
@@ -31,6 +31,7 @@
     startClock();
     setupTabs();
     setupCategoryPills();
+    setupMediaTypePills();
     setupNoticeForm();
     setupVoiceAssistant();
     setupEsp32Controls();
@@ -236,6 +237,8 @@
     const box = $('homePreviewBox');
     const badge = $('homeDisplayBadge');
     const posterEl = $('homePreviewPoster');
+    const videoEl = $('homePreviewVideo');
+    const audioChip = $('homePreviewAudioBadge');
 
     if (d.isCleared) {
       box.classList.add('cleared');
@@ -248,22 +251,50 @@
       $('homePreviewDate').textContent = d.noticeDate || '';
       posterEl.classList.add('hidden');
       posterEl.src = '';
+      videoEl.classList.add('hidden');
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      audioChip.classList.add('hidden');
     } else {
       box.classList.remove('cleared');
       badge.textContent = 'LIVE ON TV';
       badge.className = 'badge badge-green';
       $('homePreviewCategory').textContent = String(d.category || 'general').toUpperCase();
       $('homePreviewTitle').textContent = d.title || 'No Notice';
-      $('homePreviewDescription').textContent = d.description || (d.posterUrl ? 'Poster notice active on TV.' : '');
+      $('homePreviewDescription').textContent =
+        d.description ||
+        (d.videoUrl
+          ? 'Video notice active on 32" TV.'
+          : d.posterUrl
+          ? 'Poster notice active on 32" TV.'
+          : d.audioUrl
+          ? 'Audio broadcast active on 32" TV.'
+          : '');
       $('homePreviewDate').textContent = d.noticeDate || '';
 
-      if (d.posterUrl) {
+      if (d.videoUrl) {
+        posterEl.classList.add('hidden');
+        posterEl.src = '';
+        if (videoEl.getAttribute('src') !== d.videoUrl) {
+          videoEl.setAttribute('src', d.videoUrl);
+        }
+        videoEl.classList.remove('hidden');
+        videoEl.play?.().catch(() => {});
+      } else if (d.posterUrl) {
+        videoEl.classList.add('hidden');
+        videoEl.pause();
+        videoEl.removeAttribute('src');
         posterEl.src = d.posterUrl;
         posterEl.classList.remove('hidden');
       } else {
         posterEl.classList.add('hidden');
         posterEl.src = '';
+        videoEl.classList.add('hidden');
+        videoEl.pause();
+        videoEl.removeAttribute('src');
       }
+
+      audioChip.classList.toggle('hidden', !d.audioUrl);
     }
   }
 
@@ -310,11 +341,23 @@
           : '';
 
       const posterBadge = n.posterUrl
-        ? '<span class="badge badge-blue">POSTER</span>'
+        ? '<span class="badge badge-blue">IMAGE</span>'
+        : '';
+      const videoBadge = n.videoUrl
+        ? '<span class="badge badge-blue">VIDEO</span>'
+        : '';
+      const audioBadge = n.audioUrl
+        ? '<span class="badge badge-blue">AUDIO</span>'
         : '';
 
       const posterHtml = n.posterUrl
         ? `<img src="${escapeHtml(n.posterUrl)}" alt="Notice poster" class="history-poster-thumb" loading="lazy" />`
+        : '';
+      const videoHtml = n.videoUrl
+        ? `<video src="${escapeHtml(n.videoUrl)}" controls muted preload="metadata" playsinline class="history-media-video"></video>`
+        : '';
+      const audioHtml = n.audioUrl
+        ? `<audio src="${escapeHtml(n.audioUrl)}" controls preload="metadata" class="history-media-audio"></audio>`
         : '';
 
       item.innerHTML = `
@@ -324,11 +367,15 @@
         </div>
         <p>${escapeHtml(n.description)}</p>
         ${posterHtml}
+        ${videoHtml}
+        ${audioHtml}
         <div class="notice-item-foot">
           <div class="notice-meta">
             <span class="badge badge-outline">${escapeHtml(n.category.toUpperCase())}</span>
             ${priorityBadge}
             ${posterBadge}
+            ${videoBadge}
+            ${audioBadge}
             <span>${escapeHtml(n.noticeDate || '')}</span>
           </div>
           <div class="notice-actions">
@@ -512,6 +559,36 @@
       .forEach((b) => b.classList.toggle('active', b.dataset.value === value));
   }
 
+  function setupMediaTypePills() {
+    const container = $('mediaTypePills');
+    const select = $('noticeMediaTypeInput');
+    container.querySelectorAll('.pill-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setSelectedMediaType(btn.dataset.media);
+      });
+    });
+    select.addEventListener('change', () => setSelectedMediaType(select.value));
+  }
+
+  function setSelectedMediaType(value) {
+    const mode = ['text', 'image', 'video', 'audio'].includes(value) ? value : 'text';
+    $('noticeMediaTypeInput').value = mode;
+    $('mediaTypePills')
+      .querySelectorAll('.pill-opt')
+      .forEach((b) => b.classList.toggle('active', b.dataset.media === mode));
+    syncVisibleMediaPanels(mode);
+  }
+
+  function syncVisibleMediaPanels(mode = $('noticeMediaTypeInput').value) {
+    const hasPoster = Boolean($('noticePosterUrlInput').value.trim());
+    const hasVideo = Boolean($('noticeVideoUrlInput').value.trim());
+    const hasAudio = Boolean($('noticeAudioUrlInput').value.trim());
+
+    $('mediaImagePanel').classList.toggle('hidden', mode !== 'image' && !hasPoster);
+    $('mediaVideoPanel').classList.toggle('hidden', mode !== 'video' && !hasVideo);
+    $('mediaAudioPanel').classList.toggle('hidden', mode !== 'audio' && !hasAudio);
+  }
+
   // =========================================================================
   // Notice Management Actions
   // =========================================================================
@@ -525,6 +602,53 @@
       $('posterPreviewImg').src = '';
       $('posterPreviewWrap').classList.add('hidden');
     }
+    syncVisibleMediaPanels();
+  }
+
+  function setVideoPreview(url) {
+    const clean = (url || '').trim();
+    $('noticeVideoUrlInput').value = clean;
+    const player = $('videoPreviewPlayer');
+    if (clean) {
+      player.src = clean;
+      $('videoPreviewWrap').classList.remove('hidden');
+    } else {
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      $('videoPreviewWrap').classList.add('hidden');
+    }
+    syncVisibleMediaPanels();
+  }
+
+  function setAudioPreview(url) {
+    const clean = (url || '').trim();
+    $('noticeAudioUrlInput').value = clean;
+    const player = $('audioPreviewPlayer');
+    if (clean) {
+      player.src = clean;
+      $('audioPreviewWrap').classList.remove('hidden');
+    } else {
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      $('audioPreviewWrap').classList.add('hidden');
+    }
+    syncVisibleMediaPanels();
+  }
+
+  async function uploadRawMediaFile(file, kindLabel) {
+    const res = await authFetch('/api/uploads/media', {
+      method: 'POST',
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+        'X-Media-Type': file.type || 'application/octet-stream',
+      },
+      body: file,
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || `${kindLabel} upload failed`);
+    return data;
   }
 
   function setupNoticeForm() {
@@ -536,9 +660,27 @@
       setPosterPreview($('noticePosterUrlInput').value);
     });
 
+    $('noticeVideoUrlInput').addEventListener('input', () => {
+      setVideoPreview($('noticeVideoUrlInput').value);
+    });
+
+    $('noticeAudioUrlInput').addEventListener('input', () => {
+      setAudioPreview($('noticeAudioUrlInput').value);
+    });
+
     $('removePosterBtn').addEventListener('click', () => {
       $('noticePosterFile').value = '';
       setPosterPreview('');
+    });
+
+    $('removeVideoBtn').addEventListener('click', () => {
+      $('noticeVideoFile').value = '';
+      setVideoPreview('');
+    });
+
+    $('removeAudioBtn').addEventListener('click', () => {
+      $('noticeAudioFile').value = '';
+      setAudioPreview('');
     });
 
     $('noticePosterFile').addEventListener('change', (e) => {
@@ -558,13 +700,50 @@
           });
           const data = await res.json();
           if (!data.ok) throw new Error(data.error || 'Poster upload failed');
+          setSelectedMediaType('image');
           setPosterPreview(data.url);
-          showToast('Poster uploaded and ready!', 'success');
+          showToast('Image uploaded and ready!', 'success');
         } catch (err) {
           showToast(err.message, 'error');
         }
       };
       reader.readAsDataURL(file);
+    });
+
+    $('noticeVideoFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 50 * 1024 * 1024) {
+        showToast('Video must be under 50 MB.', 'error');
+        return;
+      }
+      try {
+        showToast('Uploading video...', 'info');
+        const data = await uploadRawMediaFile(file, 'Video');
+        setSelectedMediaType('video');
+        setVideoPreview(data.url);
+        showToast('Video uploaded and ready for 32" TV!', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('noticeAudioFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 25 * 1024 * 1024) {
+        showToast('Audio file must be under 25 MB.', 'error');
+        return;
+      }
+      try {
+        showToast('Uploading audio...', 'info');
+        const data = await uploadRawMediaFile(file, 'Audio');
+        setSelectedMediaType('audio');
+        setAudioPreview(data.url);
+        showToast('Audio uploaded and ready for playback!', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     });
 
     $('noticeForm').addEventListener('submit', async (e) => {
@@ -576,12 +755,16 @@
         category: $('noticeCategoryInput').value,
         priority: $('noticePriorityInput').value,
         noticeDate: $('noticeDateInput').value,
+        mediaType: $('noticeMediaTypeInput').value,
         posterUrl: $('noticePosterUrlInput').value.trim() || null,
+        videoUrl: $('noticeVideoUrlInput').value.trim() || null,
+        audioUrl: $('noticeAudioUrlInput').value.trim() || null,
+        mediaMuted: $('noticeMediaMutedInput').checked,
         publishNow: $('noticePublishNowInput').checked,
       };
 
-      if (!payload.description && !payload.posterUrl) {
-        showToast('Please enter a notice description or upload a poster image.', 'error');
+      if (!payload.description && !payload.posterUrl && !payload.videoUrl && !payload.audioUrl) {
+        showToast('Please enter a notice description or attach an image, video, or audio file.', 'error');
         return;
       }
 
@@ -629,7 +812,14 @@
         setSelectedCategory(notice.category);
         $('noticePriorityInput').value = notice.priority;
         $('noticeDateInput').value = notice.noticeDate || new Date().toISOString().slice(0, 10);
+        $('noticeMediaMutedInput').checked = Boolean(notice.mediaMuted);
         setPosterPreview(notice.posterUrl || '');
+        setVideoPreview(notice.videoUrl || '');
+        setAudioPreview(notice.audioUrl || '');
+        const inferredMode =
+          notice.mediaType ||
+          (notice.videoUrl ? 'video' : notice.posterUrl ? 'image' : notice.audioUrl ? 'audio' : 'text');
+        setSelectedMediaType(inferredMode);
         $('noticeFormHeading').textContent = 'Edit Existing Notice';
         $('sendNoticeBtnText').textContent = 'Update Notice';
         $('cancelEditBtn').classList.remove('hidden');
@@ -665,6 +855,10 @@
     $('descCharCount').textContent = '0 / 1200';
     setSelectedCategory('general');
     setPosterPreview('');
+    setVideoPreview('');
+    setAudioPreview('');
+    setSelectedMediaType('text');
+    $('noticeMediaMutedInput').checked = false;
     $('noticeDateInput').value = new Date().toISOString().slice(0, 10);
     $('noticePublishNowInput').checked = true;
     $('noticeFormHeading').textContent = 'Publish New Notice';

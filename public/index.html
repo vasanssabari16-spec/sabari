@@ -227,8 +227,12 @@
                     <div class="tv-mini-text">
                       <h4 id="homePreviewTitle">Loading active notice...</h4>
                       <p id="homePreviewDescription">Connecting to live notice feed...</p>
+                      <div id="homePreviewAudioBadge" class="tv-mini-audio-chip hidden">
+                        Audio Announcement Attached
+                      </div>
                     </div>
                     <img id="homePreviewPoster" src="" alt="Poster preview" class="tv-mini-poster hidden" />
+                    <video id="homePreviewVideo" class="tv-mini-video hidden" muted loop playsinline autoplay></video>
                   </div>
                   <div class="tv-mini-footer">
                     <span id="homePreviewDate">Today</span>
@@ -312,18 +316,73 @@
                 </div>
 
                 <div class="field">
-                  <label>Poster / Banner Image (Optional)</label>
+                  <label>Media Type (Matches 32" TV Output)</label>
+                  <div class="pill-selector" id="mediaTypePills">
+                    <button type="button" class="pill-opt active" data-media="text">Send Text</button>
+                    <button type="button" class="pill-opt" data-media="image">Play Image</button>
+                    <button type="button" class="pill-opt" data-media="video">Play Video</button>
+                    <button type="button" class="pill-opt" data-media="audio">Play Audio</button>
+                  </div>
+                  <select id="noticeMediaTypeInput" class="hidden-select">
+                    <option value="text">Text Notice</option>
+                    <option value="image">Image / Poster</option>
+                    <option value="video">Video</option>
+                    <option value="audio">Audio</option>
+                  </select>
+                </div>
+
+                <div class="field media-panel hidden" id="mediaImagePanel">
+                  <label>Poster / Banner Image (PNG, JPG, WEBP, GIF up to 5 MB)</label>
                   <div class="poster-upload-box">
                     <div class="poster-inputs">
                       <input id="noticePosterUrlInput" type="text" placeholder="Paste image URL or upload a poster..." />
                       <label class="btn btn-outline-blue btn-sm upload-trigger">
                         <input id="noticePosterFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
-                        <span>Upload Poster</span>
+                        <span>Upload Image</span>
                       </label>
                     </div>
                     <div id="posterPreviewWrap" class="poster-preview-wrap hidden">
                       <img id="posterPreviewImg" src="" alt="Poster preview" />
-                      <button type="button" id="removePosterBtn" class="btn btn-outline-danger btn-sm">Remove Poster</button>
+                      <button type="button" id="removePosterBtn" class="btn btn-outline-danger btn-sm">Remove</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field media-panel hidden" id="mediaVideoPanel">
+                  <label>Video Notice (MP4, WEBM, MOV up to 50 MB)</label>
+                  <div class="poster-upload-box">
+                    <div class="poster-inputs">
+                      <input id="noticeVideoUrlInput" type="text" placeholder="Paste MP4/WEBM video URL or upload below..." />
+                      <label class="btn btn-outline-blue btn-sm upload-trigger">
+                        <input id="noticeVideoFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" hidden />
+                        <span>Upload Video</span>
+                      </label>
+                    </div>
+                    <div id="videoPreviewWrap" class="poster-preview-wrap media-preview-stack hidden">
+                      <video id="videoPreviewPlayer" controls playsinline muted class="admin-media-video"></video>
+                      <button type="button" id="removeVideoBtn" class="btn btn-outline-danger btn-sm">Remove Video</button>
+                    </div>
+                    <label class="switch-label compact">
+                      <input id="noticeMediaMutedInput" type="checkbox" />
+                      <span class="switch-track"></span>
+                      <span>Mute video audio on 32" TV</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="field media-panel hidden" id="mediaAudioPanel">
+                  <label>Audio Playback / Voice Track (MP3, WAV, OGG, M4A up to 25 MB)</label>
+                  <div class="poster-upload-box">
+                    <div class="poster-inputs">
+                      <input id="noticeAudioUrlInput" type="text" placeholder="Paste MP3/WAV/OGG audio URL or upload below..." />
+                      <label class="btn btn-outline-blue btn-sm upload-trigger">
+                        <input id="noticeAudioFile" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/aac,audio/webm" hidden />
+                        <span>Upload Audio</span>
+                      </label>
+                    </div>
+                    <div id="audioPreviewWrap" class="poster-preview-wrap media-preview-stack hidden">
+                      <audio id="audioPreviewPlayer" controls class="admin-media-audio"></audio>
+                      <button type="button" id="removeAudioBtn" class="btn btn-outline-danger btn-sm">Remove Audio</button>
                     </div>
                   </div>
                 </div>
@@ -465,6 +524,12 @@
                   </button>
                   <button type="button" class="chip" data-cmd="Display examination timetable.">
                     "Display examination timetable."
+                  </button>
+                  <button type="button" class="chip" data-cmd="Play campus video.">
+                    "Play campus video."
+                  </button>
+                  <button type="button" class="chip" data-cmd="Play audio announcement.">
+                    "Play audio announcement."
                   </button>
                   <button type="button" class="chip" data-cmd="Change the notice.">
                     "Change the notice."

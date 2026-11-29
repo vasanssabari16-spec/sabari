@@ -28,11 +28,21 @@
         $('tvNoticeBody').classList.remove('with-poster', 'poster-only', 'with-media', 'media-only');
       }
     });
-    $('tvVideoPlayer').addEventListener('error', () => {
-      if ($('tvVideoPlayer').getAttribute('src')) {
+    const videoEl = $('tvVideoPlayer');
+    videoEl.addEventListener('error', () => {
+      if (videoEl.getAttribute('src')) {
         $('tvVideoWrap').classList.add('hidden');
       }
     });
+    const ensureVideoPlays = () => {
+      if (!currentDisplay?.videoUrl || currentDisplay.isCleared) return;
+      if (videoEl.paused) {
+        const shouldMute = userSoundPref === 'muted' || Boolean(currentDisplay.mediaMuted);
+        tryPlayElement(videoEl, shouldMute);
+      }
+    };
+    videoEl.addEventListener('loadeddata', ensureVideoPlays);
+    videoEl.addEventListener('canplay', ensureVideoPlays);
 
     const audioEl = $('tvAudioPlayer');
     const syncEq = (isPlaying) => {
@@ -70,7 +80,9 @@
 
       if (wasMutedOrPrompt) {
         userSoundPref = 'on';
-        videoEl.muted = Boolean(currentDisplay?.mediaMuted);
+        videoEl.muted = false;
+        videoEl.defaultMuted = false;
+        videoEl.removeAttribute('muted');
         audioEl.muted = false;
         if (currentDisplay?.videoUrl && !$('tvVideoWrap').classList.contains('hidden')) {
           try {
@@ -218,22 +230,32 @@
   }
 
   async function tryPlayElement(el, preferMuted) {
-    el.muted = Boolean(preferMuted);
+    const muteTarget = Boolean(preferMuted);
+    el.defaultMuted = muteTarget;
+    el.muted = muteTarget;
+    if (muteTarget) {
+      el.setAttribute('muted', '');
+    } else {
+      el.removeAttribute('muted');
+    }
+
     try {
       await el.play();
-      if (!preferMuted) {
+      if (!muteTarget) {
         $('tvSoundToggleBtn').classList.remove('needs-click');
         $('tvSoundToggleBtn').textContent = userSoundPref === 'on' ? 'Sound: On' : 'Sound: Auto';
       }
       return true;
     } catch {
-      if (!preferMuted) {
-        el.muted = true;
-        try {
-          await el.play();
-        } catch {
-          // ignore if completely blocked
-        }
+      el.defaultMuted = true;
+      el.muted = true;
+      el.setAttribute('muted', '');
+      try {
+        await el.play();
+      } catch {
+        // will retry on canplay/loadeddata when buffering completes
+      }
+      if (!muteTarget) {
         $('tvSoundToggleBtn').classList.add('needs-click');
         $('tvSoundToggleBtn').textContent = 'Tap to Enable Sound';
       }
@@ -273,7 +295,8 @@
 
     if (display.isCleared) {
       stage.classList.add('standby');
-      bodyEl.classList.remove('with-poster', 'poster-only', 'with-media', 'media-only');
+      stage.classList.remove('video-mode');
+      bodyEl.classList.remove('with-poster', 'poster-only', 'with-media', 'media-only', 'video-showcase');
       textWrap.classList.remove('hidden');
       stopAndResetMedia();
       posterImg.src = '';
@@ -318,7 +341,8 @@
       $('tvUpdatedMeta').textContent = `Last updated at ${formatTime(display.updatedAt)}`;
 
       // Reset layout classes first
-      bodyEl.classList.remove('with-poster', 'poster-only', 'with-media', 'media-only');
+      stage.classList.remove('video-mode');
+      bodyEl.classList.remove('with-poster', 'poster-only', 'with-media', 'media-only', 'video-showcase');
 
       const hasVideo = Boolean(display.videoUrl);
       const hasPoster = !hasVideo && Boolean(display.posterUrl);
@@ -328,18 +352,24 @@
         posterImg.src = '';
         posterWrap.classList.add('hidden');
         audioHero.classList.add('hidden');
+        stage.classList.add('video-mode');
         videoWrap.classList.remove('hidden');
 
+        // Start muted attribute cleanly before loading so browser autoplay policy never stalls playback
+        const shouldMuteVideo =
+          userSoundPref === 'muted' || (Boolean(display.mediaMuted) && userSoundPref !== 'on');
         if (videoEl.getAttribute('src') !== display.videoUrl) {
+          videoEl.defaultMuted = true;
+          videoEl.muted = true;
+          videoEl.setAttribute('muted', '');
           videoEl.setAttribute('src', display.videoUrl);
           videoEl.load();
         }
-        const shouldMuteVideo = userSoundPref === 'muted' || Boolean(display.mediaMuted);
         tryPlayElement(videoEl, shouldMuteVideo);
 
+        bodyEl.classList.add('video-showcase');
         if (desc) {
           textWrap.classList.remove('hidden');
-          bodyEl.classList.add('with-media');
         } else {
           textWrap.classList.add('hidden');
           bodyEl.classList.add('media-only');

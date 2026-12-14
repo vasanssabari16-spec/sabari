@@ -921,10 +921,19 @@
   function setupVoiceAssistant() {
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
+    const isLocalhost =
+      location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const insecureLanOrigin = !window.isSecureContext && !isLocalhost;
 
-    if (!SpeechRecognition) {
+    if (!SpeechRecognition || insecureLanOrigin) {
+      $('speechSupportWarning').textContent = insecureLanOrigin
+        ? 'Live phone microphone requires HTTPS or localhost. Type your command below or tap any Quick Preset chip — both work over Wi-Fi.'
+        : 'Web Speech API is unavailable in this browser — use the command input or preset buttons below.';
       $('speechSupportWarning').classList.remove('hidden');
       $('micButton').disabled = true;
+      $('micStatusText').textContent = insecureLanOrigin
+        ? 'Use text input or Quick Presets below on Wi-Fi'
+        : 'Type or tap a preset command below';
     } else {
       recognition = new SpeechRecognition();
       recognition.lang = 'en-IN';

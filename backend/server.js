@@ -169,14 +169,23 @@ async function createApp(overrides = {}) {
 
 function getLocalLanIp() {
   const nets = os.networkInterfaces();
+  const candidates = [];
   for (const name of Object.keys(nets)) {
     for (const net of nets[name] || []) {
       if (net.family === 'IPv4' && !net.internal) {
-        return net.address;
+        let score = 0;
+        const lower = name.toLowerCase();
+        if (/wi-?fi|wlan|wireless/.test(lower)) score += 100;
+        else if (/ethernet/.test(lower) && !/virtual|vbox|vmware|hyper-v|vethernet/.test(lower)) score += 50;
+        if (/virtual|vbox|vmware|vethernet|cloudflare|warp|tailscale|docker|wsl/.test(lower)) score -= 100;
+        if (net.address.startsWith('192.168.56.')) score -= 100;
+        if (net.address.startsWith('169.254.')) score -= 100;
+        candidates.push({ name, address: net.address, score });
       }
     }
   }
-  return 'localhost';
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0]?.address || 'localhost';
 }
 
 if (require.main === module) {

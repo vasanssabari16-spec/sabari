@@ -16,6 +16,8 @@ function securityHeaders(req, res, next) {
       "img-src 'self' data: https: http:",
       "media-src 'self' data: blob: https: http:",
       "connect-src 'self' ws: wss:",
+      "manifest-src 'self'",
+      "worker-src 'self'",
       "object-src 'none'",
       "frame-ancestors 'self'",
     ].join('; ')

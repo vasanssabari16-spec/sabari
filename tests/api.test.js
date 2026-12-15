@@ -93,7 +93,7 @@ describe('Smart Digital Notice Board Integration Tests', () => {
     const tvRes = await fetch(`${baseUrl}/tv`);
     assert.equal(tvRes.status, 200);
     const tvHtml = await tvRes.text();
-    assert.match(tvHtml, /32" TV Digital Notice Board/);
+    assert.match(tvHtml, /Digital Notice Board — TV Display/);
   });
 
   it('keeps public /api/tv/state free of internal logs and vendor buzzwords', async () => {
@@ -184,6 +184,22 @@ describe('Smart Digital Notice Board Integration Tests', () => {
   });
 
   it('processes AI voice commands without exposing vendor names and requires delete confirmation', async () => {
+    // Seed a real exam notice for the AI voice command test
+    await fetch(`${baseUrl}/api/notices`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Token': adminToken,
+      },
+      body: JSON.stringify({
+        title: 'Semester Examination Timetable',
+        description: 'Theory exams start Monday at 9:30 AM.',
+        category: 'exam',
+        priority: 'urgent',
+        publishNow: false,
+      }),
+    });
+
     const examRes = await fetch(`${baseUrl}/api/ai/command`, {
       method: 'POST',
       headers: {

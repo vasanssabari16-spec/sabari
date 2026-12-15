@@ -25,9 +25,11 @@
     $('tvPosterImg').addEventListener('error', () => {
       $('tvPosterWrap').classList.add('hidden');
       if (!currentDisplay?.videoUrl) {
-        $('tvNoticeBody').classList.remove('with-poster', 'poster-only', 'with-media', 'media-only');
+        $('tvNoticeBody').classList.remove('hero-media-stage', 'media-only');
+        $('tvNoticeStage').classList.remove('media-mode');
       }
     });
+
     const videoEl = $('tvVideoPlayer');
     const formatSecs = (sec) => {
       if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -38,9 +40,10 @@
     const updateVideoMeta = (prefix) => {
       if (!currentDisplay?.videoUrl || currentDisplay.isCleared) return;
       const cur = formatSecs(videoEl.currentTime);
-      const dur = Number.isFinite(videoEl.duration) && videoEl.duration > 0
-        ? ` / ${formatSecs(videoEl.duration)}`
-        : '';
+      const dur =
+        Number.isFinite(videoEl.duration) && videoEl.duration > 0
+          ? ` / ${formatSecs(videoEl.duration)}`
+          : '';
       const soundNote = videoEl.muted || videoEl.volume === 0 ? 'Muted' : 'Sound On';
       $('tvUpdatedMeta').textContent = `${prefix} • ${soundNote} (${cur}${dur})`;
     };
@@ -48,14 +51,15 @@
       if (!currentDisplay?.videoUrl || currentDisplay.isCleared) return;
       if (videoEl.paused) {
         const shouldMute =
-          userSoundPref === 'muted' || (Boolean(currentDisplay.mediaMuted) && userSoundPref !== 'on');
+          userSoundPref === 'muted' ||
+          (Boolean(currentDisplay.mediaMuted) && userSoundPref !== 'on');
         tryPlayElement(videoEl, shouldMute);
       }
     };
     videoEl.addEventListener('error', () => {
       if (videoEl.getAttribute('src')) {
         const errCode = videoEl.error?.code;
-        $('tvUpdatedMeta').textContent = `Video playback error (code ${errCode || 'unknown'}). Try MP4 (H.264) or WEBM.`;
+        $('tvUpdatedMeta').textContent = `Video playback error (code ${errCode || 'unknown'}).`;
       }
     });
     videoEl.addEventListener('loadedmetadata', ensureVideoPlays);
@@ -85,9 +89,9 @@
       $('tvAudioEqBar').classList.toggle('playing', isPlaying);
       $('tvAudioStatusText').textContent = isPlaying
         ? audioEl.muted
-          ? 'Audio Broadcast Muted'
-          : 'Audio Broadcast Playing'
-        : 'Audio Ready (Press Play or Enable Sound)';
+          ? 'Audio Muted'
+          : 'Audio Playing'
+        : 'Audio Ready';
     };
     const ensureAudioPlays = () => {
       if (!currentDisplay?.audioUrl || currentDisplay.isCleared) return;
@@ -97,7 +101,7 @@
     };
     audioEl.addEventListener('error', () => {
       if (audioEl.getAttribute('src')) {
-        $('tvAudioStatusText').textContent = 'Audio playback error. Try MP3, WAV, or OGG.';
+        $('tvAudioStatusText').textContent = 'Audio playback error.';
       }
     });
     audioEl.addEventListener('loadeddata', ensureAudioPlays);
@@ -182,9 +186,9 @@
         second: '2-digit',
       });
       $('tvDate').textContent = now.toLocaleDateString(undefined, {
-        weekday: 'long',
+        weekday: 'short',
         year: 'numeric',
-        month: 'long',
+        month: 'short',
         day: 'numeric',
       });
     };
@@ -245,7 +249,7 @@
     };
 
     ws.onclose = () => {
-      setSyncStatus(false, 'Reconnecting');
+      setSyncStatus(false, 'Offline');
       setTimeout(connectWebSocket, 2500);
     };
   }
@@ -260,21 +264,29 @@
     if (data.settings) renderSettings(data.settings);
     if (data.activeDisplay) renderActiveNotice(data.activeDisplay);
     if (data.notices) {
-      const activeId = data.activeDisplay && !data.activeDisplay.isCleared
-        ? data.activeDisplay.activeNoticeId
-        : null;
+      const activeId =
+        data.activeDisplay && !data.activeDisplay.isCleared
+          ? data.activeDisplay.activeNoticeId
+          : null;
       renderAnnouncements(data.notices, activeId);
       renderTicker(data.settings, data.notices);
     }
   }
 
   function renderSettings(settings) {
-    $('tvCollegeName').textContent = settings.collegeName || 'College Digital Notice Board';
-    $('tvCollegeSubtitle').textContent =
-      settings.collegeSubtitle || 'Digital Notice Board';
+    $('tvCollegeName').textContent = settings.collegeName || 'Digital Notice Board';
+    const sub = String(settings.collegeSubtitle || '').trim();
+    const subEl = $('tvCollegeSubtitle');
+    if (sub && !/smart campus digital notice board/i.test(sub)) {
+      subEl.textContent = sub;
+      subEl.classList.remove('hidden');
+    } else {
+      subEl.textContent = '';
+      subEl.classList.add('hidden');
+    }
     $('tvLogo').src = settings.logoUrl || '/assets/college-logo.svg';
 
-    const speed = Math.max(20, Number(settings.tickerSpeedSec || 42));
+    const speed = Math.max(20, Number(settings.tickerSpeedSec || 38));
     document.documentElement.style.setProperty('--ticker-speed', `${speed}s`);
   }
 
@@ -320,7 +332,7 @@
       try {
         await el.play();
       } catch {
-        // will retry on canplay/loadeddata when buffering completes
+        // will retry on canplay/loadeddata
       }
       if (!muteTarget) {
         $('tvSoundToggleBtn').classList.add('needs-click');
@@ -355,43 +367,34 @@
     ].join('|');
 
     const changed = lastRenderKey && lastRenderKey !== renderKey;
-    if (lastRenderKey === renderKey) {
-      return;
-    }
+    if (lastRenderKey === renderKey) return;
     lastRenderKey = renderKey;
+
+    stage.classList.remove('media-mode', 'standby');
+    bodyEl.classList.remove('hero-media-stage', 'media-only');
 
     if (display.isCleared) {
       stage.classList.add('standby');
-      stage.classList.remove('video-mode');
-      bodyEl.classList.remove('with-poster', 'poster-only', 'with-media', 'media-only', 'video-showcase');
       textWrap.classList.remove('hidden');
       stopAndResetMedia();
       posterImg.src = '';
 
-      $('tvCategoryBadge').textContent = 'DISPLAY CLEARED';
+      $('tvCategoryBadge').textContent = 'STANDBY';
       $('tvPriorityBadge').classList.add('hidden');
-      $('tvNoticeDate').textContent = `Cleared: ${formatTime(display.updatedAt)}`;
-      $('tvNoticeTitle').textContent = 'No Active Notice Currently Displayed';
+      $('tvNoticeDate').textContent = '';
+      $('tvNoticeTitle').textContent = 'No Active Notice';
       $('tvNoticeDescription').textContent =
-        'New announcements published by the college administration will appear here automatically.';
+        'Publish a notice from the Admin app to display it here.';
       $('tvUpdatedMeta').textContent = `Updated ${formatTime(display.updatedAt)}`;
     } else {
-      stage.classList.remove('standby');
       const catLabels = {
-        general: 'GENERAL NOTICE',
-        exam: 'EXAMINATION TIMETABLE',
-        announcement: 'COLLEGE ANNOUNCEMENT',
-        event: 'CAMPUS EVENT',
+        general: 'GENERAL',
+        exam: 'EXAM',
+        announcement: 'ANNOUNCEMENT',
+        event: 'EVENT',
       };
-      const baseCat = catLabels[display.category] || String(display.category || 'NOTICE').toUpperCase();
-      const mediaTag = display.videoUrl
-        ? ' • VIDEO'
-        : display.audioUrl
-        ? ' • AUDIO'
-        : display.posterUrl
-        ? ' • POSTER'
-        : '';
-      $('tvCategoryBadge').textContent = `${baseCat}${mediaTag}`;
+      $('tvCategoryBadge').textContent =
+        catLabels[display.category] || String(display.category || 'NOTICE').toUpperCase();
 
       const prioBadge = $('tvPriorityBadge');
       if (display.priority === 'urgent' || display.priority === 'important') {
@@ -401,25 +404,11 @@
         prioBadge.className = 'tv-prio-badge hidden';
       }
 
-      $('tvNoticeDate').textContent = display.noticeDate ? `Date: ${display.noticeDate}` : 'Today';
+      $('tvNoticeDate').textContent = display.noticeDate || '';
       $('tvNoticeTitle').textContent = display.title || 'Notice';
       const desc = (display.description || '').trim();
       $('tvNoticeDescription').textContent = desc;
-      $('tvUpdatedMeta').textContent = `Last updated at ${formatTime(display.updatedAt)}`;
-
-      const catChipMap = {
-        general: 'General Circular',
-        exam: 'Examination Cell',
-        announcement: 'Campus Announcement',
-        event: 'Campus Event',
-      };
-      $('tvChipCategory').textContent = catChipMap[display.category] || 'Notice Board';
-      $('tvChipPriority').textContent = `Priority: ${String(display.priority || 'normal').toUpperCase()}`;
-      $('tvChipIssued').textContent = display.noticeDate ? `Issued ${display.noticeDate}` : 'Live Feed';
-
-      // Reset layout classes first
-      stage.classList.remove('video-mode');
-      bodyEl.classList.remove('with-poster', 'poster-only', 'with-media', 'media-only', 'video-showcase');
+      $('tvUpdatedMeta').textContent = `Updated ${formatTime(display.updatedAt)}`;
 
       const hasVideo = Boolean(display.videoUrl);
       const hasPoster = !hasVideo && Boolean(display.posterUrl);
@@ -429,10 +418,10 @@
         posterImg.src = '';
         posterWrap.classList.add('hidden');
         audioHero.classList.add('hidden');
-        stage.classList.add('video-mode');
+        stage.classList.add('media-mode');
+        bodyEl.classList.add('hero-media-stage');
         videoWrap.classList.remove('hidden');
 
-        // Start muted attribute cleanly before loading so browser autoplay policy never stalls playback
         const shouldMuteVideo =
           userSoundPref === 'muted' || (Boolean(display.mediaMuted) && userSoundPref !== 'on');
         if (videoEl.getAttribute('src') !== display.videoUrl) {
@@ -444,7 +433,6 @@
         }
         tryPlayElement(videoEl, shouldMuteVideo);
 
-        bodyEl.classList.add('video-showcase');
         if (desc) {
           textWrap.classList.remove('hidden');
         } else {
@@ -456,15 +444,16 @@
         videoEl.removeAttribute('src');
         videoWrap.classList.add('hidden');
         audioHero.classList.add('hidden');
+        stage.classList.add('media-mode');
+        bodyEl.classList.add('hero-media-stage');
 
         posterImg.src = display.posterUrl;
         posterWrap.classList.remove('hidden');
         if (desc) {
           textWrap.classList.remove('hidden');
-          bodyEl.classList.add('with-poster', 'with-media');
         } else {
           textWrap.classList.add('hidden');
-          bodyEl.classList.add('poster-only', 'media-only');
+          bodyEl.classList.add('media-only');
         }
       } else if (hasAudio) {
         videoEl.pause();
@@ -472,11 +461,10 @@
         videoWrap.classList.add('hidden');
         posterImg.src = '';
         posterWrap.classList.add('hidden');
-
+        bodyEl.classList.add('hero-media-stage');
         audioHero.classList.remove('hidden');
         if (desc) {
           textWrap.classList.remove('hidden');
-          bodyEl.classList.add('with-media');
         } else {
           textWrap.classList.add('hidden');
           bodyEl.classList.add('media-only');
@@ -533,12 +521,12 @@
         if (aPin !== bPin) return bPin - aPin;
         return new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime();
       })
-      .slice(0, 3);
+      .slice(0, 4);
 
-    $('tvAsideCount').textContent = `${important.length} PINNED`;
+    $('tvAsideCount').textContent = String(important.length);
     const container = $('tvAnnouncementsList');
     if (!important.length) {
-      container.innerHTML = '<p class="tv-ann-empty">No other pinned announcements right now.</p>';
+      container.innerHTML = '<p class="tv-ann-empty">No other pinned notices</p>';
       return;
     }
 
@@ -553,16 +541,12 @@
           .join(' ');
         return `
       <article class="${cls}">
-        <div>
-          <div class="tv-ann-top">
-            <div class="tv-ann-pills">
-              <span class="tv-ann-pill">${escapeHtml(item.category.toUpperCase())}</span>
-            </div>
-            <span class="tv-ann-date">${escapeHtml(item.noticeDate || '')}</span>
-          </div>
-          <h4>${escapeHtml(item.title)}</h4>
+        <div class="tv-ann-top">
+          <span class="tv-ann-pill">${escapeHtml(String(item.category || 'general').toUpperCase())}</span>
+          <span class="tv-ann-date">${escapeHtml(item.noticeDate || '')}</span>
         </div>
-        <p>${escapeHtml(item.description)}</p>
+        <h4>${escapeHtml(item.title)}</h4>
+        ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}
       </article>`;
       })
       .join('');
@@ -570,11 +554,21 @@
 
   function renderTicker(settings, notices) {
     const parts = [];
-    if (settings?.scrollingBanner) parts.push(settings.scrollingBanner);
-    notices.slice(0, 3).forEach((n) => {
-      parts.push(`[${n.category.toUpperCase()}] ${n.title}`);
+    const customBanner = String(settings?.scrollingBanner || '').trim();
+    if (customBanner && !/powered by ai voice assistant/i.test(customBanner)) {
+      parts.push(customBanner);
+    }
+    notices.slice(0, 4).forEach((n) => {
+      parts.push(`${n.title}`);
     });
     const nextText = parts.join('     •     ');
+    const wrap = $('tvTickerWrap');
+    if (!nextText) {
+      wrap.classList.add('hidden');
+      lastTickerText = '';
+      return;
+    }
+    wrap.classList.remove('hidden');
     if (nextText !== lastTickerText) {
       lastTickerText = nextText;
       $('tvTickerText').textContent = nextText;

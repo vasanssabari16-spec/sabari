@@ -1,0 +1,19 @@
+{
+  "name": "Notice Board Admin",
+  "short_name": "NoticeBoard",
+  "description": "Mobile command app for the Smart Digital Notice Board & ESP32 controller.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0f172a",
+  "background_color": "#f1f5f9",
+  "icons": [
+    {
+      "src": "/assets/college-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

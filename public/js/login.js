@@ -6,6 +6,19 @@
   const submitBtn = document.getElementById('loginSubmitBtn');
   const errorBox = document.getElementById('loginError');
 
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+  try {
+    const savedUser = localStorage.getItem('snb_last_user');
+    if (savedUser && !emailInput.value) {
+      emailInput.value = savedUser;
+    }
+  } catch {
+    // ignore storage errors
+  }
+
   toggleBtn.addEventListener('click', () => {
     const isPassword = passwordInput.type === 'password';
     passwordInput.type = isPassword ? 'text' : 'password';
@@ -18,12 +31,14 @@
     submitBtn.disabled = true;
     submitBtn.textContent = 'Signing In...';
 
+    const username = emailInput.value.trim();
+
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: emailInput.value.trim(),
+          email: username,
           password: passwordInput.value,
         }),
       });
@@ -32,6 +47,11 @@
         throw new Error(data.error || 'Invalid credentials');
       }
 
+      try {
+        localStorage.setItem('snb_last_user', username);
+      } catch {
+        // ignore storage errors
+      }
       if (data.token) {
         sessionStorage.setItem('adminToken', data.token);
       }
@@ -40,7 +60,7 @@
       errorBox.textContent = err.message;
       errorBox.classList.remove('hidden');
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Sign In to Control Panel';
+      submitBtn.textContent = 'Sign In';
     }
   });
 })();

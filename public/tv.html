@@ -3,89 +3,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>32" TV Digital Notice Board</title>
+  <title>Digital Notice Board — TV Display</title>
   <link rel="icon" type="image/svg+xml" href="/assets/college-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/tv.css" />
 </head>
 <body>
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="ambient-orb orb-1"></div>
-    <div class="ambient-orb orb-2"></div>
-  </div>
-
   <div class="tv-shell">
-    <!-- Sleek Broadcast Header -->
+    <!-- Top Signage Header -->
     <header class="tv-header">
       <div class="tv-brand">
         <div class="tv-logo-frame">
-          <img id="tvLogo" src="/assets/college-logo.svg" alt="College Logo" class="tv-logo" />
+          <img id="tvLogo" src="/assets/college-logo.svg" alt="Institution Logo" class="tv-logo" />
         </div>
-        <div>
+        <div class="tv-brand-copy">
           <h1 id="tvCollegeName">Sri Tech Institute of Engineering</h1>
-          <p id="tvCollegeSubtitle">Digital Notice Board</p>
+          <p id="tvCollegeSubtitle" class="hidden"></p>
         </div>
       </div>
 
       <div class="tv-header-right">
-        <button id="tvSoundToggleBtn" class="tv-fs-btn tv-sound-btn" title="Toggle TV Audio Output">
+        <button id="tvSoundToggleBtn" class="tv-ctrl-btn" type="button" title="Toggle TV Audio">
           Sound: Auto
         </button>
-        <button id="fullscreenBtn" class="tv-fs-btn" title="Toggle Fullscreen">
+        <button id="fullscreenBtn" class="tv-ctrl-btn" type="button" title="Toggle Fullscreen">
           Fullscreen
         </button>
+        <div class="tv-live-pill online" id="tvSyncPill" title="Live connection status">
+          <span class="dot"></span>
+          <span id="tvSyncText">Live</span>
+        </div>
         <div class="tv-clock-panel">
           <div id="tvTime" class="tv-time">00:00:00</div>
-          <div id="tvDate" class="tv-date">Loading date...</div>
+          <div id="tvDate" class="tv-date">—</div>
         </div>
       </div>
     </header>
 
-    <!-- Main 2-Column Editorial Signage -->
+    <!-- Main 2-Column TV Stage -->
     <main class="tv-main">
-      <!-- Featured Notice Card: Sapphire Hero Band + Crisp Editorial Reading Stage -->
       <section class="tv-notice-stage" id="tvNoticeStage">
-        <div class="tv-hero-band">
-          <div class="hero-glow" aria-hidden="true"></div>
-          <div class="hero-grid-pattern" aria-hidden="true"></div>
-          <div class="tv-stage-top">
-            <div class="tv-badges">
-              <span class="tv-cat-badge" id="tvCategoryBadge">GENERAL NOTICE</span>
-              <span class="tv-prio-badge hidden" id="tvPriorityBadge">IMPORTANT</span>
-            </div>
-            <span class="tv-date-chip" id="tvNoticeDate">Date: —</span>
+        <div class="tv-stage-header">
+          <div class="tv-stage-meta">
+            <span class="tv-cat-badge" id="tvCategoryBadge">NOTICE</span>
+            <span class="tv-prio-badge hidden" id="tvPriorityBadge">IMPORTANT</span>
           </div>
-          <h2 id="tvNoticeTitle">Loading Notice...</h2>
+          <span class="tv-date-chip" id="tvNoticeDate"></span>
+          <h2 id="tvNoticeTitle">Loading...</h2>
         </div>
 
         <div class="tv-notice-body" id="tvNoticeBody">
           <div class="tv-notice-text" id="tvNoticeTextWrap">
-            <div class="tv-editorial-accent" id="tvEditorialAccent" aria-hidden="true">
-              <span class="editorial-line"></span>
-              <span class="editorial-label">OFFICIAL CAMPUS CIRCULAR</span>
-            </div>
-            <p id="tvNoticeDescription">Connecting to notice board...</p>
-            <div class="tv-meta-pills" id="tvMetaPills">
-              <span class="tv-info-chip" id="tvChipCategory">Category: General</span>
-              <span class="tv-info-chip" id="tvChipPriority">Priority: Normal</span>
-              <span class="tv-info-chip" id="tvChipIssued">Campus Display</span>
-            </div>
+            <p id="tvNoticeDescription"></p>
           </div>
+
           <div class="tv-poster-wrap hidden" id="tvPosterWrap">
             <img id="tvPosterImg" src="" alt="Notice Poster" />
           </div>
+
           <div class="tv-video-wrap hidden" id="tvVideoWrap">
             <video id="tvVideoPlayer" autoplay muted loop playsinline controls preload="auto"></video>
           </div>
+
           <div class="tv-audio-hero hidden" id="tvAudioHero">
             <div class="audio-hero-ring">
               <div class="eq-bars" id="tvAudioEqHero" aria-hidden="true">
                 <span></span><span></span><span></span><span></span><span></span>
               </div>
             </div>
-            <p class="audio-hero-label">Audio Announcement Playing on Campus Speakers</p>
+            <p class="audio-hero-label">Audio Announcement</p>
           </div>
         </div>
 
@@ -100,44 +88,31 @@
         </div>
 
         <div class="tv-stage-footer">
-          <span id="tvUpdatedMeta" class="tv-footer-note">Updated automatically</span>
-          <span class="tv-live-pill online" id="tvSyncPill">
-            <span class="dot"></span>
-            <span id="tvSyncText">Live</span>
-          </span>
+          <span id="tvUpdatedMeta" class="tv-footer-note"></span>
         </div>
       </section>
 
-      <!-- Important Announcements Floating Panel -->
+      <!-- Pinned Notices Sidebar -->
       <aside class="tv-announcements">
         <div class="tv-aside-header">
-          <div class="tv-aside-title">
-            <span class="aside-icon-badge">
-              <svg class="tv-aside-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
-              </svg>
-            </span>
-            <h3>Important Announcements</h3>
-          </div>
-          <span class="tv-aside-count" id="tvAsideCount">LIVE</span>
+          <h3>Pinned Notices</h3>
+          <span class="tv-aside-count" id="tvAsideCount">0</span>
         </div>
         <div id="tvAnnouncementsList" class="tv-ann-list">
-          <p class="tv-ann-empty">Loading announcements...</p>
+          <p class="tv-ann-empty">No pinned notices</p>
         </div>
       </aside>
     </main>
 
-    <!-- Floating Bottom Ticker -->
-    <footer class="tv-ticker-wrap">
+    <!-- Bottom Scrolling Ticker (hidden automatically when empty) -->
+    <footer class="tv-ticker-wrap hidden" id="tvTickerWrap">
       <div class="tv-ticker-bar">
         <div class="tv-ticker-label">
           <span class="ticker-dot"></span>
           <span>UPDATES</span>
         </div>
         <div class="tv-ticker-track">
-          <div id="tvTickerText" class="tv-ticker-content">
-            Welcome to the Digital Notice Board
-          </div>
+          <div id="tvTickerText" class="tv-ticker-content"></div>
         </div>
       </div>
     </footer>

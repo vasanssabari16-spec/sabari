@@ -28,6 +28,10 @@
   // Initialization & Live Clock
   // =========================================================================
   async function init() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
     startClock();
     setupTabs();
     setupCategoryPills();
@@ -57,7 +61,6 @@
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-        second: '2-digit',
       });
     };
     update();
@@ -106,8 +109,8 @@
         window.location.href = '/login';
       }
     };
-    $('logoutBtn').addEventListener('click', handleLogout);
-    $('mobileLogoutBtn').addEventListener('click', handleLogout);
+    $('logoutBtn')?.addEventListener('click', handleLogout);
+    $('mobileLogoutBtn')?.addEventListener('click', handleLogout);
   }
 
   function connectWebSocket() {
@@ -173,8 +176,8 @@
     if (data.voiceLogs) state.voiceLogs = data.voiceLogs;
     if (data.authRequired !== undefined) state.authRequired = Boolean(data.authRequired);
 
-    $('logoutBtn').classList.toggle('hidden', !state.authRequired);
-    $('mobileLogoutBtn').classList.toggle('hidden', !state.authRequired);
+    $('logoutBtn')?.classList.toggle('hidden', !state.authRequired);
+    $('mobileLogoutBtn')?.classList.toggle('hidden', !state.authRequired);
 
     renderAll();
   }
@@ -195,15 +198,15 @@
   // Rendering
   // =========================================================================
   function renderBranding() {
-    const name = state.settings.collegeName || 'College Notice Board';
-    const sub = state.settings.collegeSubtitle || 'Smart Digital Notice Board';
+    const name = state.settings.collegeName || 'Notice Board';
+    const sub = state.settings.collegeSubtitle || '';
     const logo = state.settings.logoUrl || '/assets/college-logo.svg';
 
-    $('headerCollegeName').textContent = name;
-    $('headerCollegeSubtitle').textContent = sub;
-    $('headerLogo').src = logo;
-    $('mobileLogo').src = logo;
-    $('previewMiniCollege').textContent = name;
+    if ($('headerCollegeName')) $('headerCollegeName').textContent = name;
+    if ($('headerCollegeSubtitle')) $('headerCollegeSubtitle').textContent = sub;
+    if ($('headerLogo')) $('headerLogo').src = logo;
+    if ($('mobileLogo')) $('mobileLogo').src = logo;
+    if ($('previewMiniCollege')) $('previewMiniCollege').textContent = name;
   }
 
   function isNoticePinned(n) {
@@ -221,24 +224,26 @@
     const total = state.notices.length;
     const announcements = state.notices.filter(isNoticePinned).length;
 
-    $('statTotalNotices').textContent = total;
-    $('navNoticeCount').textContent = total;
-    $('statAnnouncementsCount').textContent = `${announcements} important announcements`;
+    if ($('statTotalNotices')) $('statTotalNotices').textContent = total;
+    if ($('navNoticeCount')) $('navNoticeCount').textContent = total;
+    if ($('statAnnouncementsCount')) $('statAnnouncementsCount').textContent = `${announcements} pinned`;
 
     const isCleared = Boolean(state.activeDisplay.isCleared);
-    $('statTvDisplayState').textContent = isCleared ? 'Standby' : 'Displaying';
-    $('statTvScreens').textContent = `${state.deviceStatus.tvScreensConnected || 0} HDMI screen(s) live`;
+    if ($('statTvDisplayState')) $('statTvDisplayState').textContent = isCleared ? 'Standby' : 'Displaying';
+    if ($('statTvScreens')) $('statTvScreens').textContent = `${state.deviceStatus.tvScreensConnected || 0} screen(s) live`;
 
     const espOnline = Boolean(state.deviceStatus.esp32?.online);
-    $('statEsp32State').textContent = espOnline ? 'Online' : 'Offline';
-    $('statEsp32Meta').textContent = espOnline
-      ? `IP ${state.deviceStatus.esp32.ip || 'Connected'}`
-      : 'Waiting for controller';
+    if ($('statEsp32State')) $('statEsp32State').textContent = espOnline ? 'Online' : 'Offline';
+    if ($('statEsp32Meta')) {
+      $('statEsp32Meta').textContent = espOnline
+        ? `IP ${state.deviceStatus.esp32.ip || 'Connected'}`
+        : 'Waiting for controller';
+    }
 
-    $('statStorageMode').textContent = 'Connected';
-    $('sidebarStoragePill').textContent = 'Active';
-    $('statAiEngine').textContent = 'Voice Assistant Ready';
-    $('voiceEngineLabel').textContent = 'Voice Assistant Ready';
+    if ($('statStorageMode')) $('statStorageMode').textContent = 'Connected';
+    if ($('sidebarStoragePill')) $('sidebarStoragePill').textContent = 'Active';
+    if ($('statAiEngine')) $('statAiEngine').textContent = 'Voice Ready';
+    if ($('voiceEngineLabel')) $('voiceEngineLabel').textContent = 'Voice Ready';
   }
 
   function renderHomePreview() {
@@ -248,38 +253,44 @@
     const posterEl = $('homePreviewPoster');
     const videoEl = $('homePreviewVideo');
     const audioChip = $('homePreviewAudioBadge');
+    if (!box || !badge) return;
 
     if (d.isCleared) {
       box.classList.add('cleared');
-      badge.textContent = 'CLEARED';
+      badge.textContent = 'STANDBY';
       badge.className = 'badge badge-amber';
-      $('homePreviewCategory').textContent = 'STANDBY';
-      $('homePreviewTitle').textContent = 'Display Cleared';
-      $('homePreviewDescription').textContent =
-        'The 32-inch TV screen is currently cleared. Send or select a notice to display.';
-      $('homePreviewDate').textContent = d.noticeDate || '';
-      posterEl.classList.add('hidden');
-      posterEl.src = '';
-      videoEl.classList.add('hidden');
-      videoEl.pause();
-      videoEl.removeAttribute('src');
-      audioChip.classList.add('hidden');
+      if ($('homePreviewCategory')) $('homePreviewCategory').textContent = 'STANDBY';
+      if ($('homePreviewTitle')) $('homePreviewTitle').textContent = 'No Active Notice';
+      if ($('homePreviewDescription')) {
+        $('homePreviewDescription').textContent = 'Publish a notice to display on the TV.';
+      }
+      if ($('homePreviewDate')) $('homePreviewDate').textContent = d.noticeDate || '';
+      posterEl?.classList.add('hidden');
+      if (posterEl) posterEl.src = '';
+      videoEl?.classList.add('hidden');
+      videoEl?.pause();
+      videoEl?.removeAttribute('src');
+      audioChip?.classList.add('hidden');
     } else {
       box.classList.remove('cleared');
-      badge.textContent = 'LIVE ON TV';
+      badge.textContent = 'LIVE';
       badge.className = 'badge badge-green';
-      $('homePreviewCategory').textContent = String(d.category || 'general').toUpperCase();
-      $('homePreviewTitle').textContent = d.title || 'No Notice';
-      $('homePreviewDescription').textContent =
-        d.description ||
-        (d.videoUrl
-          ? 'Video notice active on 32" TV.'
-          : d.posterUrl
-          ? 'Poster notice active on 32" TV.'
-          : d.audioUrl
-          ? 'Audio broadcast active on 32" TV.'
-          : '');
-      $('homePreviewDate').textContent = d.noticeDate || '';
+      if ($('homePreviewCategory')) {
+        $('homePreviewCategory').textContent = String(d.category || 'general').toUpperCase();
+      }
+      if ($('homePreviewTitle')) $('homePreviewTitle').textContent = d.title || 'Notice';
+      if ($('homePreviewDescription')) {
+        $('homePreviewDescription').textContent =
+          d.description ||
+          (d.videoUrl
+            ? 'Video active on TV'
+            : d.posterUrl
+            ? 'Image active on TV'
+            : d.audioUrl
+            ? 'Audio active on TV'
+            : '');
+      }
+      if ($('homePreviewDate')) $('homePreviewDate').textContent = d.noticeDate || '';
 
       if (d.videoUrl) {
         posterEl.classList.add('hidden');
@@ -482,6 +493,7 @@
 
   function renderHomeActivity() {
     const list = $('homeActivityList');
+    if (!list) return;
     const merged = [
       ...(state.voiceLogs || []).slice(0, 4).map((v) => ({
         title: `Voice: "${v.transcript}"`,
@@ -552,10 +564,11 @@
       p.classList.toggle('active', p.id === `tab-${tabName}`);
     });
     const meta = TAB_META[tabName];
-    if (meta) {
+    if (meta && $('pageHeading') && $('pageSubheading')) {
       $('pageHeading').textContent = meta[0];
       $('pageSubheading').textContent = meta[1];
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function setupCategoryPills() {
@@ -700,32 +713,26 @@
       setAudioPreview('');
     });
 
-    $('noticePosterFile').addEventListener('change', (e) => {
+    const handleImageFile = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       if (file.size > 5 * 1024 * 1024) {
-        showToast('Poster image must be under 5 MB.', 'error');
+        showToast('Image must be under 5 MB.', 'error');
         return;
       }
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const res = await authFetch('/api/uploads/poster', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ dataUrl: reader.result }),
-          });
-          const data = await res.json();
-          if (!data.ok) throw new Error(data.error || 'Poster upload failed');
-          setSelectedMediaType('image');
-          setPosterPreview(data.url);
-          showToast('Image uploaded and ready!', 'success');
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+      try {
+        showToast('Uploading photo...', 'info');
+        const data = await uploadRawMediaFile(file, 'Image');
+        setSelectedMediaType('image');
+        setPosterPreview(data.url);
+        showToast('Photo uploaded and ready!', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    $('noticePosterFile')?.addEventListener('change', handleImageFile);
+    $('noticeQuickCameraFile')?.addEventListener('change', handleImageFile);
 
     $('noticeVideoFile').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
@@ -808,9 +815,9 @@
       }
     });
 
-    $('cancelEditBtn').addEventListener('click', resetNoticeForm);
-    $('clearDisplayBtn').addEventListener('click', handleClearDisplay);
-    $('homeClearDisplayBtn').addEventListener('click', handleClearDisplay);
+    $('cancelEditBtn')?.addEventListener('click', resetNoticeForm);
+    $('clearDisplayBtn')?.addEventListener('click', handleClearDisplay);
+    $('homeClearDisplayBtn')?.addEventListener('click', handleClearDisplay);
 
     $('historySearchInput').addEventListener('input', renderNoticeHistory);
     $('historyCategoryFilter').addEventListener('change', renderNoticeHistory);
@@ -898,8 +905,8 @@
     $('noticeDateInput').value = new Date().toISOString().slice(0, 10);
     $('noticePublishNowInput').checked = true;
     $('noticePinnedInput').checked = false;
-    $('noticeFormHeading').textContent = 'Publish New Notice';
-    $('sendNoticeBtnText').textContent = 'Send Notice';
+    $('noticeFormHeading').textContent = 'Publish Notice';
+    $('sendNoticeBtnText').textContent = 'Publish to Board';
     $('cancelEditBtn').classList.add('hidden');
   }
 

@@ -442,29 +442,64 @@
     $('espAckVal').textContent = esp.lastCommandStatus || 'idle';
   }
 
+  function formatCommandLabel(cmd) {
+    const map = {
+      SHOW_NOTICE: 'Displayed Notice',
+      UPDATE_NOTICE: 'Updated Active Notice',
+      CLEAR_DISPLAY: 'Cleared TV Screen',
+      PING: 'Connection Ping',
+    };
+    return map[cmd] || String(cmd || 'Control Signal');
+  }
+
+  function formatIntentLabel(intent) {
+    const map = {
+      SHOW_TODAY_NOTICE: 'Latest Notice',
+      SHOW_EXAM_TIMETABLE: 'Exam Timetable',
+      SHOW_ANNOUNCEMENTS: 'Announcements',
+      PLAY_VIDEO: 'Play Video',
+      PLAY_AUDIO: 'Play Audio',
+      CHANGE_NOTICE: 'Switch Notice',
+      CREATE_NOTICE: 'New Notice',
+      DELETE_NOTICE: 'Delete Notice',
+      CLEAR_DISPLAY: 'Clear TV',
+      CHECK_STATUS: 'Device Status',
+      UNKNOWN: 'Unrecognized',
+    };
+    return map[intent] || String(intent || 'Command');
+  }
+
+  function formatShortTime(iso) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
   function renderEsp32Commands() {
     const list = $('espCommandsList');
     const cmds = state.recentCommands || [];
     if (!cmds.length) {
-      list.innerHTML = '<p class="muted-empty">No hardware commands dispatched yet.</p>';
+      list.innerHTML = '<p class="muted-empty">No commands sent yet.</p>';
       return;
     }
 
     list.innerHTML = cmds
-      .map(
-        (c) => `
+      .map((c) => {
+        const isAck = c.status === 'acknowledged';
+        const dotClass = isAck ? 'ok' : 'warn';
+        const statusText = isAck ? 'Delivered' : 'Pending';
+        const detail = c.payload?.title || c.payload?.reason || 'Board sync';
+        return `
       <div class="activity-item">
         <div class="activity-top">
-          <strong>${escapeHtml(c.command)}</strong>
-          <span class="badge ${c.status === 'acknowledged' ? 'badge-green' : 'badge-amber'}">${escapeHtml(
-          c.status.toUpperCase()
-        )}</span>
+          <span class="activity-title">
+            <span class="activity-dot ${dotClass}"></span>
+            <span>${escapeHtml(formatCommandLabel(c.command))}</span>
+          </span>
+          <span class="activity-status">${statusText} • ${escapeHtml(formatShortTime(c.createdAt))}</span>
         </div>
-        <div class="muted-sm">${escapeHtml(c.payload?.title || c.payload?.reason || 'Control signal')} • ${new Date(
-          c.createdAt
-        ).toLocaleTimeString()}</div>
-      </div>`
-      )
+        <div class="muted-sm">${escapeHtml(detail)}</div>
+      </div>`;
+      })
       .join('');
   }
 
@@ -472,7 +507,7 @@
     const list = $('voiceLogsList');
     const logs = state.voiceLogs || [];
     if (!logs.length) {
-      list.innerHTML = '<p class="muted-empty">No voice commands recorded yet.</p>';
+      list.innerHTML = '<p class="muted-empty">No commands yet.</p>';
       return;
     }
 
@@ -481,11 +516,15 @@
         (v) => `
       <div class="activity-item">
         <div class="activity-top">
-          <strong>"${escapeHtml(v.transcript)}"</strong>
-          <span class="badge badge-blue">${escapeHtml(v.intent)}</span>
+          <span class="activity-title">
+            <span class="activity-dot info"></span>
+            <span>"${escapeHtml(v.transcript)}"</span>
+          </span>
+          <span class="activity-status">${escapeHtml(formatIntentLabel(v.intent))} • ${escapeHtml(
+          formatShortTime(v.createdAt)
+        )}</span>
         </div>
-        <div>${escapeHtml(v.assistantReply || '')}</div>
-        <div class="muted-sm">${new Date(v.createdAt).toLocaleTimeString()}</div>
+        <div class="muted-sm">${escapeHtml(v.assistantReply || '')}</div>
       </div>`
       )
       .join('');

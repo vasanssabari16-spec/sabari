@@ -312,8 +312,8 @@ h1, h2, h3, h4 {
 }
 
 .quick-upload-btn {
-  min-height: 68px;
-  padding: 10px 6px;
+  height: 70px;
+  padding: 10px 4px;
   border-radius: 12px;
   border: 1px solid #cbd5e1;
   background: #f8fafc;
@@ -327,6 +327,7 @@ h1, h2, h3, h4 {
   font-weight: 700;
   cursor: pointer;
   text-align: center;
+  margin-bottom: 0;
 }
 
 .quick-upload-btn.primary-upload {
@@ -335,9 +336,23 @@ h1, h2, h3, h4 {
   color: #1d4ed8;
 }
 
-.quick-upload-btn svg {
+.upload-icon-box {
   width: 22px;
   height: 22px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.upload-icon-box svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.quick-upload-btn span:last-child {
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .hidden-select {
@@ -780,6 +795,12 @@ h1, h2, h3, h4 {
   background: var(--danger);
 }
 
+.mic-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 .mic-status {
   margin-top: 12px;
   font-size: 0.88rem;
@@ -867,16 +888,44 @@ h1, h2, h3, h4 {
 .activity-item {
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 10px 12px;
-  background: #f8fafc;
+  padding: 11px 13px;
+  background: #ffffff;
   font-size: 0.84rem;
 }
 
 .activity-top {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 8px;
   margin-bottom: 4px;
+}
+
+.activity-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  color: var(--navy);
+  min-width: 0;
+}
+
+.activity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.activity-dot.ok { background: var(--success); }
+.activity-dot.warn { background: var(--warning); }
+.activity-dot.info { background: var(--primary); }
+
+.activity-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .muted-sm {

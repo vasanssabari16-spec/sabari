@@ -41,6 +41,7 @@
     setupEsp32Controls();
     setupSettingsForm();
     setupConfirmModal();
+    setupActionSheet();
     setupLogout();
 
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -202,7 +203,8 @@
     const sub = state.settings.collegeSubtitle || '';
     const logo = state.settings.logoUrl || '/assets/college-logo.svg';
 
-    if ($('headerCollegeName')) $('headerCollegeName').textContent = name;
+    if ($('headerCollegeName')) $('headerCollegeName').textContent = 'Notice Board';
+    if ($('sheetCollegeName')) $('sheetCollegeName').textContent = name;
     if ($('headerCollegeSubtitle')) $('headerCollegeSubtitle').textContent = sub;
     if ($('headerLogo')) $('headerLogo').src = logo;
     if ($('mobileLogo')) $('mobileLogo').src = logo;
@@ -258,7 +260,7 @@
     if (d.isCleared) {
       box.classList.add('cleared');
       badge.textContent = 'STANDBY';
-      badge.className = 'badge badge-amber';
+      badge.className = 'live-status-badge standby';
       if ($('homePreviewCategory')) $('homePreviewCategory').textContent = 'STANDBY';
       if ($('homePreviewTitle')) $('homePreviewTitle').textContent = 'No Active Notice';
       if ($('homePreviewDescription')) {
@@ -274,7 +276,7 @@
     } else {
       box.classList.remove('cleared');
       badge.textContent = 'LIVE';
-      badge.className = 'badge badge-green';
+      badge.className = 'live-status-badge';
       if ($('homePreviewCategory')) {
         $('homePreviewCategory').textContent = String(d.category || 'general').toUpperCase();
       }
@@ -331,7 +333,7 @@
       return matchCat && matchText;
     });
 
-    $('historyCountBadge').textContent = `${filtered.length} notice${filtered.length === 1 ? '' : 's'}`;
+    $('historyCountBadge').textContent = String(filtered.length);
     const list = $('noticeHistoryList');
 
     if (!filtered.length) {
@@ -347,73 +349,63 @@
       const item = document.createElement('article');
       item.className = `notice-item${isActive ? ' is-active' : ''}`;
 
-      const statusBadge = isActive
-        ? '<span class="badge badge-green">ACTIVE ON TV</span>'
-        : n.status === 'cleared'
-        ? '<span class="badge badge-amber">CLEARED</span>'
-        : '<span class="badge badge-outline">HISTORY</span>';
+      const liveIndicator = isActive
+        ? '<span class="live-inline-dot">Live</span>'
+        : '';
 
       const priorityBadge =
         n.priority === 'urgent'
-          ? '<span class="badge badge-red">URGENT</span>'
+          ? '<span class="badge badge-red">Urgent</span>'
           : n.priority === 'important'
-          ? '<span class="badge badge-blue">IMPORTANT</span>'
+          ? '<span class="badge badge-blue">Important</span>'
           : '';
 
-      const posterBadge = n.posterUrl
-        ? '<span class="badge badge-blue">IMAGE</span>'
-        : '';
-      const videoBadge = n.videoUrl
-        ? '<span class="badge badge-blue">VIDEO</span>'
-        : '';
-      const audioBadge = n.audioUrl
-        ? '<span class="badge badge-blue">AUDIO</span>'
-        : '';
-      const pinned = isNoticePinned(n);
-      const pinnedBadge = pinned
-        ? '<span class="badge badge-green">PINNED</span>'
+      const mediaTag = n.videoUrl
+        ? '<span class="badge badge-outline">Video</span>'
+        : n.audioUrl
+        ? '<span class="badge badge-outline">Audio</span>'
         : '';
 
-      const posterHtml = n.posterUrl
-        ? `<img src="${escapeHtml(n.posterUrl)}" alt="Notice poster" class="history-poster-thumb" loading="lazy" />`
+      const pinned = isNoticePinned(n);
+      const pinnedBadge = pinned
+        ? '<span class="badge badge-green">Pinned</span>'
         : '';
-      const videoHtml = n.videoUrl
-        ? `<video src="${escapeHtml(n.videoUrl)}" controls muted preload="metadata" playsinline class="history-media-video"></video>`
-        : '';
-      const audioHtml = n.audioUrl
-        ? `<audio src="${escapeHtml(n.audioUrl)}" controls preload="metadata" class="history-media-audio"></audio>`
+
+      const thumbHtml = n.posterUrl
+        ? `<img src="${escapeHtml(n.posterUrl)}" alt="Notice thumbnail" class="notice-thumb-box" loading="lazy" />`
         : '';
 
       item.innerHTML = `
-        <div class="notice-item-head">
-          <h4>${escapeHtml(n.title)}</h4>
-          ${statusBadge}
-        </div>
-        <p>${escapeHtml(n.description)}</p>
-        ${posterHtml}
-        ${videoHtml}
-        ${audioHtml}
-        <div class="notice-item-foot">
-          <div class="notice-meta">
-            <span class="badge badge-outline">${escapeHtml(n.category.toUpperCase())}</span>
-            ${priorityBadge}
-            ${pinnedBadge}
-            ${posterBadge}
-            ${videoBadge}
-            ${audioBadge}
-            <span>${escapeHtml(n.noticeDate || '')}</span>
+        <div class="notice-item-main">
+          <div class="notice-item-copy">
+            <div class="notice-item-top">
+              <span class="notice-cat-dot">${escapeHtml(n.category)}</span>
+              ${liveIndicator}
+              ${priorityBadge}
+              ${pinnedBadge}
+              ${mediaTag}
+            </div>
+            <h4>${escapeHtml(n.title)}</h4>
+            <p>${escapeHtml(n.description || 'Media notice')}</p>
           </div>
+          ${thumbHtml}
+        </div>
+        <div class="notice-item-foot">
+          <span class="notice-date-label tabular">${escapeHtml(n.noticeDate || '')}</span>
           <div class="notice-actions">
             ${
               isActive
                 ? ''
-                : `<button class="btn btn-primary btn-sm" data-action="display" data-id="${n.id}">Show on TV</button>`
+                : `<button class="btn btn-primary btn-sm" data-action="display" data-id="${n.id}">Display</button>`
             }
-            <button class="btn ${pinned ? 'btn-sky' : 'btn-outline-blue'} btn-sm" data-action="pin" data-id="${n.id}">${
+            <button class="btn ${pinned ? 'btn-sky' : 'btn-secondary'} btn-sm" data-action="pin" data-id="${n.id}">${
         pinned ? 'Unpin' : 'Pin'
       }</button>
-            <button class="btn btn-outline-blue btn-sm" data-action="edit" data-id="${n.id}">Edit</button>
-            <button class="btn btn-outline-danger btn-sm" data-action="delete" data-id="${n.id}">Delete</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-toggle-more="${n.id}" aria-label="More actions">⋯</button>
+            <div class="more-menu-popover hidden" id="moreMenu-${n.id}">
+              <button type="button" data-action="edit" data-id="${n.id}">Edit</button>
+              <button type="button" class="danger" data-action="delete" data-id="${n.id}">Delete</button>
+            </div>
           </div>
         </div>
       `;
@@ -628,7 +620,52 @@
       .forEach((b) => b.classList.toggle('active', b.dataset.value === value));
   }
 
+  function setupActionSheet() {
+    const sheet = $('headerActionSheet');
+    const menuBtn = $('headerMenuBtn');
+    const closeBtn = $('closeActionSheetBtn');
+    if (!sheet || !menuBtn) return;
+
+    const closeSheet = () => {
+      sheet.classList.add('hidden');
+      sheet.setAttribute('aria-hidden', 'true');
+    };
+
+    menuBtn.addEventListener('click', () => {
+      sheet.classList.remove('hidden');
+      sheet.setAttribute('aria-hidden', 'false');
+    });
+
+    closeBtn?.addEventListener('click', closeSheet);
+    sheet.addEventListener('click', (e) => {
+      if (e.target === sheet || e.target.closest('[data-close-sheet]')) {
+        closeSheet();
+      }
+    });
+  }
+
+  function setMediaAttachMode(attachMode) {
+    const mode = ['upload', 'url', 'text'].includes(attachMode) ? attachMode : 'upload';
+    $('mediaModeTabs')
+      ?.querySelectorAll('.seg-btn')
+      .forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+    $('mediaUploadZone')?.classList.toggle('hidden', mode !== 'upload');
+    $('mediaUrlModeWrap')?.classList.toggle('hidden', mode !== 'url');
+    if (mode === 'text') {
+      setSelectedMediaType('text');
+    } else if (mode === 'url' && $('noticeMediaTypeInput')?.value === 'text') {
+      setSelectedMediaType('image');
+    }
+  }
+
   function setupMediaTypePills() {
+    const modeTabs = $('mediaModeTabs');
+    modeTabs?.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setMediaAttachMode(btn.dataset.mode);
+      });
+    });
+
     const container = $('mediaTypePills');
     const select = $('noticeMediaTypeInput');
     container.querySelectorAll('.pill-opt').forEach((btn) => {
@@ -861,7 +898,24 @@
     $('historySearchInput').addEventListener('input', renderNoticeHistory);
     $('historyCategoryFilter').addEventListener('change', renderNoticeHistory);
 
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.notice-actions')) {
+        document.querySelectorAll('.more-menu-popover').forEach((m) => m.classList.add('hidden'));
+      }
+    });
+
     $('noticeHistoryList').addEventListener('click', async (e) => {
+      const moreBtn = e.target.closest('button[data-toggle-more]');
+      if (moreBtn) {
+        e.stopPropagation();
+        const targetId = `moreMenu-${moreBtn.dataset.toggleMore}`;
+        document.querySelectorAll('.more-menu-popover').forEach((m) => {
+          if (m.id !== targetId) m.classList.add('hidden');
+        });
+        $(targetId)?.classList.toggle('hidden');
+        return;
+      }
+
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const { action, id } = btn.dataset;

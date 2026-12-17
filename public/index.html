@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Admin Dashboard — Smart Digital Notice Board</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/assets/college-logo.svg" />
   <link rel="apple-touch-icon" href="/assets/college-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/admin.css" />
 </head>
 <body>
@@ -20,7 +20,7 @@
   <div id="confirmModal" class="modal-backdrop hidden" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-icon danger">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
         </svg>
       </div>
@@ -33,16 +33,53 @@
     </div>
   </div>
 
+  <!-- Topbar Action Sheet Drawer -->
+  <div id="headerActionSheet" class="sheet-backdrop hidden" aria-hidden="true">
+    <div class="action-sheet" role="dialog" aria-label="Board menu">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-title" id="sheetCollegeName">Notice Board</p>
+          <p class="sheet-sub tabular" id="liveDateTime">Loading...</p>
+        </div>
+        <button type="button" id="closeActionSheetBtn" class="icon-btn" aria-label="Close menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="sheet-actions">
+        <a href="/tv" target="_blank" rel="noopener" class="sheet-item" data-close-sheet>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>
+          </svg>
+          <span>Open TV Display</span>
+          <svg class="sheet-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+        <button type="button" class="sheet-item" data-tab-target="settings" data-close-sheet>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+          <span>Board Settings</span>
+          <svg class="sheet-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button id="logoutBtn" type="button" class="sheet-item danger hidden" data-close-sheet>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
+          </svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Single-Column Native Mobile App Shell -->
   <div class="mobile-app-shell">
-    <!-- Sticky App Top Bar -->
+    <!-- Minimal Sticky App Top Bar (56px) -->
     <header class="app-topbar">
       <div class="topbar-brand">
         <img id="headerLogo" src="/assets/college-logo.svg" alt="Logo" class="app-logo" />
-        <div class="brand-copy">
-          <h1 id="headerCollegeName">Notice Board</h1>
-          <span id="liveDateTime" class="live-clock">Loading...</span>
-        </div>
+        <h1 id="headerCollegeName">Notice Board</h1>
       </div>
 
       <div class="topbar-actions">
@@ -50,19 +87,9 @@
           <span class="dot"></span>
           <span id="headerEspStatusText">Offline</span>
         </span>
-        <a href="/tv" target="_blank" rel="noopener" class="icon-btn" title="Open TV Display" aria-label="Open TV Display">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>
-          </svg>
-        </a>
-        <button type="button" class="icon-btn" data-tab-target="settings" title="Board Settings" aria-label="Board Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
-          </svg>
-        </button>
-        <button id="logoutBtn" type="button" class="icon-btn danger-tint hidden" title="Sign Out" aria-label="Sign Out">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
+        <button id="headerMenuBtn" type="button" class="icon-btn" title="Menu &amp; Settings" aria-label="Menu &amp; Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
           </svg>
         </button>
       </div>
@@ -78,10 +105,7 @@
       <section id="tab-notices" class="tab-panel active">
         <div class="app-card">
           <div class="card-head">
-            <div>
-              <h2 id="noticeFormHeading">Publish Notice</h2>
-              <p class="card-sub">Broadcasts live to the TV display &amp; ESP32</p>
-            </div>
+            <h2 id="noticeFormHeading">Publish Notice</h2>
             <button id="cancelEditBtn" type="button" class="btn btn-secondary btn-sm hidden">Cancel</button>
           </div>
 
@@ -94,7 +118,7 @@
                 id="noticeTitleInput"
                 type="text"
                 maxlength="140"
-                placeholder="e.g., College Hackathon Tomorrow"
+                placeholder="e.g., Semester Exam Schedule"
                 required
               />
             </div>
@@ -102,68 +126,79 @@
             <div class="field">
               <div class="label-row">
                 <label for="noticeDescInput">Details</label>
-                <span id="descCharCount" class="char-counter">0 / 1200</span>
+                <span id="descCharCount" class="char-counter tabular">0 / 1200</span>
               </div>
               <textarea
                 id="noticeDescInput"
                 rows="3"
                 maxlength="1200"
-                placeholder="Add time, venue, or instructions (optional if attaching media)..."
+                placeholder="Time, venue, or instructions (optional with media)..."
               ></textarea>
             </div>
 
-            <!-- Big Touch-Friendly Camera / Gallery Upload Strip -->
+            <!-- Attach Media: Segmented Control + Single-Row 4-Column Dropzone -->
             <div class="field">
-              <label>Attach Media (Optional)</label>
-              <div class="quick-upload-grid">
-                <label class="quick-upload-btn primary-upload">
-                  <input id="noticeQuickCameraFile" type="file" accept="image/*" capture="environment" hidden />
-                  <span class="upload-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
-                    </svg>
-                  </span>
-                  <span>Camera</span>
-                </label>
-
-                <label class="quick-upload-btn">
-                  <input id="noticePosterFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
-                  <span class="upload-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
-                    </svg>
-                  </span>
-                  <span>Gallery</span>
-                </label>
-
-                <label class="quick-upload-btn">
-                  <input id="noticeVideoFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" hidden />
-                  <span class="upload-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10l6-3v10l-6-3z"/>
-                    </svg>
-                  </span>
-                  <span>Video</span>
-                </label>
-
-                <label class="quick-upload-btn">
-                  <input id="noticeAudioFile" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/aac,audio/webm" hidden />
-                  <span class="upload-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
-                    </svg>
-                  </span>
-                  <span>Audio</span>
-                </label>
+              <label>Attach Media</label>
+              <div class="segmented-control" id="mediaModeTabs" role="tablist">
+                <button type="button" class="seg-btn active" data-mode="upload">Upload</button>
+                <button type="button" class="seg-btn" data-mode="url">URL</button>
+                <button type="button" class="seg-btn" data-mode="text">Text only</button>
               </div>
 
-              <!-- Media Type Mode Pills (for URL paste or switching) -->
-              <div class="pill-selector compact-pills" id="mediaTypePills">
-                <button type="button" class="pill-opt active" data-media="text">Text</button>
-                <button type="button" class="pill-opt" data-media="image">Image URL</button>
-                <button type="button" class="pill-opt" data-media="video">Video URL</button>
-                <button type="button" class="pill-opt" data-media="audio">Audio URL</button>
+              <div id="mediaUploadZone" class="upload-dropzone">
+                <div class="quick-upload-grid">
+                  <label class="quick-upload-btn primary-upload">
+                    <input id="noticeQuickCameraFile" type="file" accept="image/*" capture="environment" hidden />
+                    <span class="upload-icon-box" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
+                      </svg>
+                    </span>
+                    <span>Camera</span>
+                  </label>
+
+                  <label class="quick-upload-btn">
+                    <input id="noticePosterFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+                    <span class="upload-icon-box" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
+                      </svg>
+                    </span>
+                    <span>Gallery</span>
+                  </label>
+
+                  <label class="quick-upload-btn">
+                    <input id="noticeVideoFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" hidden />
+                    <span class="upload-icon-box" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10l6-3v10l-6-3z"/>
+                      </svg>
+                    </span>
+                    <span>Video</span>
+                  </label>
+
+                  <label class="quick-upload-btn">
+                    <input id="noticeAudioFile" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/aac,audio/webm" hidden />
+                    <span class="upload-icon-box" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                      </svg>
+                    </span>
+                    <span>Audio</span>
+                  </label>
+                </div>
               </div>
+
+              <!-- URL Mode Selector (Hidden unless URL mode active) -->
+              <div id="mediaUrlModeWrap" class="url-mode-wrap hidden">
+                <div class="pill-selector compact-pills" id="mediaTypePills">
+                  <button type="button" class="pill-opt active" data-media="text">None</button>
+                  <button type="button" class="pill-opt" data-media="image">Image</button>
+                  <button type="button" class="pill-opt" data-media="video">Video</button>
+                  <button type="button" class="pill-opt" data-media="audio">Audio</button>
+                </div>
+              </div>
+
               <select id="noticeMediaTypeInput" class="hidden-select">
                 <option value="text">Text</option>
                 <option value="image">Image</option>
@@ -201,9 +236,10 @@
               </div>
             </div>
 
+            <!-- Category: Single Horizontal Row -->
             <div class="field">
               <label>Category</label>
-              <div class="pill-selector" id="categoryPills">
+              <div class="pill-selector single-row-pills" id="categoryPills">
                 <button type="button" class="pill-opt active" data-value="general">General</button>
                 <button type="button" class="pill-opt" data-value="exam">Exam</button>
                 <button type="button" class="pill-opt" data-value="announcement">Announcement</button>
@@ -228,7 +264,7 @@
               </div>
               <div class="field">
                 <label for="noticeDateInput">Date</label>
-                <input id="noticeDateInput" type="date" />
+                <input id="noticeDateInput" type="date" class="tabular" />
               </div>
             </div>
 
@@ -256,35 +292,37 @@
 
       <!-- TAB 2: BOARD / MANAGE -->
       <section id="tab-home" class="tab-panel">
-        <!-- Compact Live TV Status -->
+        <!-- Live on TV Hero Card -->
         <div class="app-card">
           <div class="card-head">
-            <div>
+            <div class="live-head-title">
               <h2>Live on TV</h2>
-              <p class="card-sub" id="statTvScreens">0 screen(s) connected</p>
+              <span class="card-meta tabular" id="statTvScreens">0 screen(s) connected</span>
             </div>
-            <span class="badge badge-green" id="homeDisplayBadge">LIVE</span>
+            <span class="live-status-badge" id="homeDisplayBadge">LIVE</span>
           </div>
 
           <div class="tv-mini-preview" id="homePreviewBox">
-            <div class="tv-mini-content">
-              <div class="tv-mini-text">
-                <span class="mini-cat" id="homePreviewCategory">GENERAL</span>
-                <h4 id="homePreviewTitle">Loading...</h4>
-                <p id="homePreviewDescription"></p>
-                <div id="homePreviewAudioBadge" class="tv-mini-audio-chip hidden">Audio Attached</div>
-              </div>
+            <div class="tv-hero-media">
               <img id="homePreviewPoster" src="" alt="Active poster" class="tv-mini-poster hidden" />
               <video id="homePreviewVideo" class="tv-mini-video hidden" muted loop playsinline autoplay></video>
             </div>
+            <div class="tv-mini-text">
+              <div class="tv-mini-meta-row">
+                <span class="mini-cat" id="homePreviewCategory">GENERAL</span>
+                <span id="homePreviewAudioBadge" class="tv-mini-audio-chip hidden">Audio</span>
+              </div>
+              <h4 id="homePreviewTitle">Loading...</h4>
+              <p id="homePreviewDescription"></p>
+            </div>
           </div>
 
-          <div class="action-row">
+          <div class="action-row equal-buttons">
             <button id="homeClearDisplayBtn" type="button" class="btn btn-outline-danger flex-1">
-              Clear TV Screen
+              Clear Screen
             </button>
             <a href="/tv" target="_blank" rel="noopener" class="btn btn-secondary flex-1">
-              View TV
+              Open TV
             </a>
           </div>
         </div>
@@ -292,16 +330,18 @@
         <!-- Notice History -->
         <div class="app-card">
           <div class="card-head">
-            <div>
-              <h2>Notice History</h2>
-              <p class="card-sub">Tap to display, pin, edit, or delete</p>
-            </div>
-            <span class="badge badge-blue" id="historyCountBadge">0</span>
+            <h2>Notice History</h2>
+            <span class="count-pill tabular" id="historyCountBadge">0</span>
           </div>
 
           <div class="filter-bar">
-            <input id="historySearchInput" type="search" placeholder="Search notices..." />
-            <select id="historyCategoryFilter">
+            <div class="search-input-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+              </svg>
+              <input id="historySearchInput" type="search" placeholder="Search notices..." />
+            </div>
+            <select id="historyCategoryFilter" aria-label="Filter by category">
               <option value="all">All</option>
               <option value="general">General</option>
               <option value="exam">Exam</option>
@@ -320,10 +360,7 @@
       <section id="tab-voice" class="tab-panel">
         <div class="app-card">
           <div class="card-head">
-            <div>
-              <h2>AI Voice Control</h2>
-              <p class="card-sub">Speak or tap a quick command</p>
-            </div>
+            <h2>AI Voice Control</h2>
             <label class="switch-label compact">
               <input id="voiceSpeakBackToggle" type="checkbox" checked />
               <span class="switch-track"></span>
@@ -333,7 +370,7 @@
 
           <div class="mic-stage">
             <button id="micButton" class="mic-btn" type="button" aria-label="Start voice command">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
                 <path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/>
               </svg>
@@ -380,14 +417,11 @@
       <section id="tab-esp32" class="tab-panel">
         <div class="app-card">
           <div class="card-head">
-            <div>
-              <h2>ESP32 Controller</h2>
-              <p class="card-sub">Live Wi-Fi hardware telemetry</p>
-            </div>
+            <h2>ESP32 Controller</h2>
             <button id="pingEsp32Btn" type="button" class="btn btn-primary btn-sm">Ping</button>
           </div>
 
-          <div class="esp-telemetry-grid">
+          <div class="esp-telemetry-grid tabular">
             <div class="telemetry-item">
               <span>Status</span>
               <strong id="espOnlineVal">Offline</strong>
@@ -433,14 +467,11 @@
         </div>
       </section>
 
-      <!-- TAB 5 (TOPBAR GEAR): BOARD SETTINGS -->
+      <!-- TAB 5 (ACTION SHEET): BOARD SETTINGS -->
       <section id="tab-settings" class="tab-panel">
         <div class="app-card">
           <div class="card-head">
-            <div>
-              <h2>Board Settings</h2>
-              <p class="card-sub">TV header branding and ticker</p>
-            </div>
+            <h2>Board Settings</h2>
             <button type="button" class="btn btn-secondary btn-sm" data-tab-target="notices">Done</button>
           </div>
 
@@ -451,7 +482,7 @@
             </div>
 
             <div class="field">
-              <label for="settingCollegeSubtitle">Optional Subtitle (leave blank for clean header)</label>
+              <label for="settingCollegeSubtitle">Optional Subtitle</label>
               <input id="settingCollegeSubtitle" type="text" placeholder="Optional department or campus name" />
             </div>
 
@@ -459,7 +490,7 @@
               <label for="settingLogoUrl">Logo URL or Upload</label>
               <div class="poster-inputs">
                 <input id="settingLogoUrl" type="text" />
-                <label class="btn btn-outline-blue btn-sm upload-trigger">
+                <label class="btn btn-secondary btn-sm upload-trigger">
                   <input id="settingLogoFile" type="file" accept="image/*" hidden />
                   <span>Upload</span>
                 </label>
@@ -473,7 +504,7 @@
 
             <div class="field">
               <label for="settingTickerSpeed">Ticker Duration (seconds)</label>
-              <input id="settingTickerSpeed" type="number" min="15" max="120" value="38" />
+              <input id="settingTickerSpeed" type="number" min="15" max="120" value="38" class="tabular" />
             </div>
 
             <button type="submit" class="btn btn-primary btn-lg full-width">
@@ -484,31 +515,39 @@
       </section>
     </main>
 
-    <!-- Fixed Native Bottom Navigation Bar -->
+    <!-- Fixed Frosted Bottom Navigation Bar (64px + safe-area) -->
     <nav class="bottom-nav" aria-label="Main navigation">
       <button class="nav-tab active" data-tab="notices" type="button">
-        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 5v14M5 12h14"/>
-        </svg>
+        <span class="nav-icon-wrap">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </span>
         <span>Post</span>
       </button>
       <button class="nav-tab" data-tab="home" type="button">
-        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>
-        </svg>
+        <span class="nav-icon-wrap">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>
+          </svg>
+          <span class="nav-badge tabular" id="navNoticeCount">0</span>
+        </span>
         <span>Board</span>
-        <span class="nav-badge" id="navNoticeCount">0</span>
       </button>
       <button class="nav-tab" data-tab="voice" type="button">
-        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/>
-        </svg>
+        <span class="nav-icon-wrap">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/>
+          </svg>
+        </span>
         <span>Voice</span>
       </button>
       <button class="nav-tab" data-tab="esp32" type="button">
-        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
-        </svg>
+        <span class="nav-icon-wrap">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3M20 9h3m-3 6h3M1 9h3m-3 6h3"/>
+          </svg>
+        </span>
         <span>ESP32</span>
       </button>
     </nav>

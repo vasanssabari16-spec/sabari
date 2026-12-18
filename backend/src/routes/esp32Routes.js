@@ -1,4 +1,11 @@
 const express = require('express');
+const crypto = require('crypto');
+
+function safeEqualToken(a, b) {
+  const hashA = crypto.createHash('sha256').update(String(a || '')).digest();
+  const hashB = crypto.createHash('sha256').update(String(b || '')).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
 
 function createEsp32Routes({ config, storage, realtime, requireAdminAuth }) {
   const router = express.Router();
@@ -8,7 +15,7 @@ function createEsp32Routes({ config, storage, realtime, requireAdminAuth }) {
    */
   function requireDeviceToken(req, res, next) {
     const token = req.headers['x-device-token'] || req.query.token;
-    if (!token || token !== config.esp32DeviceToken) {
+    if (!token || !safeEqualToken(token, config.esp32DeviceToken)) {
       return res.status(401).json({
         ok: false,
         error: 'Unauthorized ESP32 request: invalid or missing X-Device-Token.',

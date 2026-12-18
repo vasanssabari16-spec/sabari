@@ -76,6 +76,8 @@ void sendCommandAck(const String& commandId, const String& ackMessage) {
 
   HTTPClient http;
   String url = String(SERVER_BASE_URL) + "/api/esp32/ack";
+  http.setConnectTimeout(3000);
+  http.setTimeout(4000);
   http.begin(url);
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Device-Token", ESP32_DEVICE_TOKEN);
@@ -158,6 +160,8 @@ void sendHeartbeatAndPoll() {
 
   HTTPClient http;
   String url = String(SERVER_BASE_URL) + "/api/esp32/heartbeat";
+  http.setConnectTimeout(3000);
+  http.setTimeout(4000);
   http.begin(url);
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Device-Token", ESP32_DEVICE_TOKEN);
@@ -176,7 +180,7 @@ void sendHeartbeatAndPoll() {
   int httpCode = http.POST(requestBody);
   if (httpCode == 200) {
     String response = http.getString();
-    StaticJsonDocument<4096> inDoc;
+    DynamicJsonDocument inDoc(8192);
     DeserializationError err = deserializeJson(inDoc, response);
     if (!err) {
       JsonArray pending = inDoc["pendingCommands"].as<JsonArray>();

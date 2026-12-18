@@ -804,6 +804,8 @@
         showToast('Photo uploaded and ready!', 'success');
       } catch (err) {
         showToast(err.message, 'error');
+      } finally {
+        e.target.value = '';
       }
     };
 
@@ -825,6 +827,8 @@
         showToast('Video uploaded and ready for 32" TV!', 'success');
       } catch (err) {
         showToast(err.message, 'error');
+      } finally {
+        e.target.value = '';
       }
     });
 
@@ -843,11 +847,15 @@
         showToast('Audio uploaded and ready for playback!', 'success');
       } catch (err) {
         showToast(err.message, 'error');
+      } finally {
+        e.target.value = '';
       }
     });
 
+    let isSubmittingNotice = false;
     $('noticeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isSubmittingNotice) return;
       const editingId = $('editingNoticeId').value;
       const payload = {
         title: $('noticeTitleInput').value.trim(),
@@ -869,6 +877,9 @@
         return;
       }
 
+      isSubmittingNotice = true;
+      const submitBtn = $('sendNoticeBtn');
+      if (submitBtn) submitBtn.disabled = true;
       try {
         const url = editingId ? `/api/notices/${editingId}` : '/api/notices';
         const method = editingId ? 'PUT' : 'POST';
@@ -888,6 +899,9 @@
         );
       } catch (err) {
         showToast(err.message, 'error');
+      } finally {
+        isSubmittingNotice = false;
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
 
@@ -938,6 +952,7 @@
         const inferredMode =
           notice.mediaType ||
           (notice.videoUrl ? 'video' : notice.posterUrl ? 'image' : notice.audioUrl ? 'audio' : 'text');
+        setMediaAttachMode(inferredMode === 'text' ? 'text' : 'upload');
         setSelectedMediaType(inferredMode);
         $('noticeFormHeading').textContent = 'Edit Existing Notice';
         $('sendNoticeBtnText').textContent = 'Update Notice';

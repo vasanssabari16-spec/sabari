@@ -593,14 +593,15 @@ textarea:focus {
 .single-row-pills {
   display: flex;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 5px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
 .single-row-pills .pill-opt {
   flex: 1 0 auto;
-  padding: 0 11px;
+  padding: 0 7px;
+  font-size: 11.5px;
   overflow: visible;
   text-overflow: clip;
 }
